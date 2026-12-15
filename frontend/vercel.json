@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/summarizer", "destination": "/notes.html" },
+    { "source": "/pdf-analyzer", "destination": "/pdf_analyzer.html" },
+    { "source": "/study-planner", "destination": "/study_planner.html" }
+  ]
+}

@@ -41,6 +41,9 @@ const MIME_TYPES = {
 const server = http.createServer((req, res) => {
     const reqUrl = new URL(req.url, `http://${req.headers.host}`);
     let pathname = decodeURIComponent(reqUrl.pathname);
+    if (pathname.length > 1 && pathname.endsWith('/')) {
+        pathname = pathname.slice(0, -1);
+    }
 
     if (ROUTE_MAP[pathname]) {
         pathname = '/' + ROUTE_MAP[pathname];

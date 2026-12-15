@@ -10,10 +10,21 @@
     }
 })();
 
+const configuredApiBase = (
+    window.SMART_STUDY_API_BASE ||
+    (window.__SMART_STUDY_ENV__ && window.__SMART_STUDY_ENV__.API_BASE_URL) ||
+    ''
+).replace(/\/+$/, '');
+
+const isLocalHost =
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+
 const API_BASE =
-    window.location.port === '5000'
-        ? ''
-        : `http://${window.location.hostname || 'localhost'}:5000`;
+    configuredApiBase ||
+    (isLocalHost && window.location.port !== '5000'
+        ? `http://${window.location.hostname}:5000`
+        : '');
 
 window.SmartStudy = {
     API_BASE,
@@ -115,7 +126,7 @@ window.SmartStudy = {
         localStorage.setItem('smart_study_theme', next);
         this.updateThemeIcon();
         if (syncServer) {
-            this.api('/api/auth/theme', { method: 'POST', body: { theme: next } }).catch(() => {});
+            this.api('/api/auth/theme', { method: 'POST', body: { theme: next } }).catch(() => { });
         }
     },
 
@@ -378,8 +389,8 @@ window.SmartStudy = {
                         list.innerHTML = !notifications.length
                             ? '<p style="color:var(--text-muted);font-size:0.86rem;">No notifications yet.</p>'
                             : notifications
-                                  .map(
-                                      (n) => `
+                                .map(
+                                    (n) => `
                             <div style="padding:10px;border-radius:10px;margin-bottom:8px;background:${n.is_read ? 'transparent' : 'var(--bg-muted)'};border:1px solid var(--border-color);">
                                 <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;">
                                     <span>${this.escapeHtml(n.title)}</span>
@@ -387,10 +398,10 @@ window.SmartStudy = {
                                 </div>
                                 <p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${this.escapeHtml(n.message)}</p>
                             </div>`
-                                  )
-                                  .join('');
+                                )
+                                .join('');
                     }
-                } catch {}
+                } catch { }
             };
             fetchNotifs();
             notifBtn.addEventListener('click', (e) => {

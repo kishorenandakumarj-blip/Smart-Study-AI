@@ -15,9 +15,19 @@ class Config:
     DEBUG = os.environ.get("FLASK_DEBUG", "True").lower() in ("true", "1", "yes")
 
     # Session security
+    IS_PRODUCTION = os.environ.get("FLASK_ENV", "development").lower() == "production"
     SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", str(IS_PRODUCTION)).lower() in ("true", "1", "yes")
+    SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "None" if SESSION_COOKIE_SECURE else "Lax")
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
+
+    # Frontend / CORS configuration
+    FRONTEND_URL = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
+    CORS_ORIGINS = [
+        o.strip().rstrip("/")
+        for o in os.environ.get("CORS_ORIGINS", "").split(",")
+        if o.strip()
+    ]
 
     # MySQL configuration
     MYSQL_HOST = os.environ.get("MYSQL_HOST", "localhost")
