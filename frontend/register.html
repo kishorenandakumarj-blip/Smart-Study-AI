@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div class="ambient-bg"></div>
+    <div class="auth-wrapper">
+        <aside class="auth-showcase">
+            <div>
+                <a href="/" class="brand-logo" style="color:#fff;">
+                    <img src="/static/images/logo.svg" alt="Smart Study AI">
+                    <span>Smart Study AI</span>
+                </a>
+            </div>
+            <div>
+                <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;margin-bottom:16px;">Student Onboarding</span>
+                <h2 style="font-size:2.2rem;font-weight:800;line-height:1.18;margin-bottom:16px;">
+                    Build Your Personalized AI Learning Workspace
+                </h2>
+                <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;opacity:0.94;">
+                    <li><i class="fa-solid fa-check-circle"></i> Unlimited AI Tutor &amp; Step-by-Step Solutions</li>
+                    <li><i class="fa-solid fa-check-circle"></i> PDF Analyzer, Exam Notes &amp; PDF Export</li>
+                    <li><i class="fa-solid fa-check-circle"></i> Adaptive Quizzes, Flashcards &amp; Study Planner</li>
+                    <li><i class="fa-solid fa-check-circle"></i> Interactive Progress &amp; Streak Analytics</li>
+                </ul>
+            </div>
+            <div style="font-size:0.86rem;opacity:0.85;">
+                Starter subjects are auto-created so you can begin immediately.
+            </div>
+        </aside>
+
+        <section class="auth-form-panel">
+            <div class="glass-card auth-card animate-up" style="max-width:500px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <a href="/" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Home</a>
+                    <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+                        <i class="fa-solid fa-moon" data-theme-icon></i>
+                    </button>
+                </div>
+
+                <h1>Create Student Account</h1>
+                <p class="subtitle">Join Smart Study AI and transform how you study.</p>
+
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label class="form-label" for="regName">Full Name</label>
+                        <input id="regName" type="text" class="form-control" placeholder="e.g. Aarav Sharma" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="regEmail">Email Address</label>
+                        <input id="regEmail" type="email" class="form-control" placeholder="student@university.edu" required>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="regGrade">Level</label>
+                            <select id="regGrade" class="form-control">
+                                <option value="High School">High School</option>
+                                <option value="Undergraduate" selected>Undergraduate</option>
+                                <option value="Postgraduate">Postgraduate</option>
+                                <option value="Competitive Exam">Competitive Exam</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="regMajor">Major / Stream</label>
+                            <input id="regMajor" type="text" class="form-control" placeholder="e.g. Computer Science">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="regInstitution">College / School (Optional)</label>
+                        <input id="regInstitution" type="text" class="form-control" placeholder="Your university or school name">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="regPassword">Password</label>
+                            <input id="regPassword" type="password" class="form-control" placeholder="8+ chars, letters &amp; digits" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="regConfirm">Confirm Password</label>
+                            <input id="regConfirm" type="password" class="form-control" placeholder="Re-enter password" required>
+                        </div>
+                    </div>
+                    <button type="submit" id="registerSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:6px;">
+                        <i class="fa-solid fa-user-plus"></i> Create Account
+                    </button>
+                </form>
+
+                <p style="text-align:center;margin-top:18px;font-size:0.9rem;color:var(--text-secondary);">
+                    Already have an account?
+                    <a href="/login" style="color:var(--brand-indigo);font-weight:700;">Sign in</a>
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pw = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            if (pw !== confirm) {
+                SmartStudy.toast('Passwords do not match.', 'error');
+                return;
+            }
+            const btn = document.getElementById('registerSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Creating account...';
+            try {
+                const res = await SmartStudy.api('/api/auth/register', {
+                    method: 'POST',
+                    body: {
+                        full_name: document.getElementById('regName').value,
+                        email: document.getElementById('regEmail').value,
+                        grade_level: document.getElementById('regGrade').value,
+                        major: document.getElementById('regMajor').value,
+                        institution: document.getElementById('regInstitution').value,
+                        password: pw,
+                    },
+                });
+                SmartStudy.toast(res.message, 'success');
+                window.location.href = '/dashboard';
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Account';
+            }
+        });
+    </script>
+</body>
+</html>

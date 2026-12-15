@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Assistant — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="chatbot"
+         data-heading="AI Study Assistant"
+         data-subheading="Ask academic questions, explore examples, and solve problems step-by-step">
+
+        <div class="chat-layout">
+            <aside class="glass-card panel" style="display:flex;flex-direction:column;overflow:hidden;">
+                <button id="newChatBtn" type="button" class="btn btn-primary" style="width:100%;margin-bottom:14px;">
+                    <i class="fa-solid fa-plus"></i> New Conversation
+                </button>
+                <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">
+                    Saved Conversations
+                </div>
+                <div id="chatSessionsList" style="flex:1;overflow-y:auto;"></div>
+            </aside>
+
+            <section class="glass-card chat-box">
+                <div style="padding:14px 18px;border-bottom:1px solid var(--border-color);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                        <select id="chatSubjectSelect" class="form-control" style="width:auto;min-width:170px;padding:8px 12px;"></select>
+                        <select id="chatModeSelect" class="form-control" style="width:auto;min-width:190px;padding:8px 12px;">
+                            <option value="explain">Detailed Explanation</option>
+                            <option value="step_by_step">Step-by-Step Solver</option>
+                            <option value="examples">With Examples</option>
+                            <option value="simplify">Simplify Concept</option>
+                        </select>
+                    </div>
+                    <button id="clearChatBtn" type="button" class="btn btn-danger btn-sm">
+                        <i class="fa-solid fa-trash"></i> Clear Thread
+                    </button>
+                </div>
+
+                <div id="chatMessages" class="chat-messages"></div>
+
+                <div style="padding:0 18px 10px;display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-prompt-chip="Explain Dijkstra's shortest path algorithm with a step-by-step example.">
+                        Dijkstra's Algorithm
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-prompt-chip="Explain Bayes' Theorem simply and solve one numerical example.">
+                        Bayes' Theorem
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-prompt-chip="Compare ACID vs BASE properties in databases with real-world examples.">
+                        ACID vs BASE
+                    </button>
+                </div>
+
+                <form id="chatForm" class="chat-input-bar">
+                    <textarea id="chatInput" class="form-control" rows="2" style="min-height:48px;max-height:130px;" placeholder="Ask any academic question..." required></textarea>
+                    <button id="chatSendBtn" type="submit" class="btn btn-primary" style="height:48px;">
+                        <i class="fa-solid fa-paper-plane"></i> Send
+                    </button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/chatbot.js"></script>
+</body>
+</html>

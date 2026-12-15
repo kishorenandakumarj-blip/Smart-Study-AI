@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div class="ambient-bg"></div>
+    <div class="auth-wrapper">
+        <aside class="auth-showcase">
+            <div>
+                <a href="/" class="brand-logo" style="color:#fff;">
+                    <img src="/static/images/logo.svg" alt="Smart Study AI">
+                    <span>Smart Study AI</span>
+                </a>
+            </div>
+            <div>
+                <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;margin-bottom:16px;">Welcome Back</span>
+                <h2 style="font-size:2.3rem;font-weight:800;line-height:1.18;margin-bottom:16px;">
+                    Study Smarter. Learn Faster. Achieve More.
+                </h2>
+                <p style="opacity:0.9;max-width:440px;">
+                    Pick up right where you left off—your AI tutor conversations, saved notes, flashcards, PDF analyses, and study streak are waiting.
+                </p>
+            </div>
+            <div style="font-size:0.86rem;opacity:0.85;">
+                <i class="fa-solid fa-lock"></i> Protected with Werkzeug password hashing &amp; session security
+            </div>
+        </aside>
+
+        <section class="auth-form-panel">
+            <div class="glass-card auth-card animate-up">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                    <a href="/" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Home</a>
+                    <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+                        <i class="fa-solid fa-moon" data-theme-icon></i>
+                    </button>
+                </div>
+
+                <h1>Student Login</h1>
+                <p class="subtitle">Sign in to access your Smart Study AI dashboard.</p>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label" for="loginEmail">Email Address</label>
+                        <input id="loginEmail" type="email" class="form-control" placeholder="student@university.edu" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="loginPassword">Password</label>
+                        <input id="loginPassword" type="password" class="form-control" placeholder="Enter your password" required>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-size:0.86rem;">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                            <input id="rememberMe" type="checkbox" checked> Remember me
+                        </label>
+                        <button type="button" id="openForgotBtn" style="background:none;border:none;color:var(--brand-indigo);font-weight:700;cursor:pointer;">
+                            Forgot password?
+                        </button>
+                    </div>
+                    <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;">
+                        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                    </button>
+                </form>
+
+                <p style="text-align:center;margin-top:20px;font-size:0.9rem;color:var(--text-secondary);">
+                    New to Smart Study AI?
+                    <a href="/register" style="color:var(--brand-indigo);font-weight:700;">Create an account</a>
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <div id="forgotModal" class="modal-backdrop">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-key"></i> Reset Password</h3>
+                <button type="button" id="closeForgotBtn" class="btn btn-ghost btn-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="forgotRequestForm">
+                <div class="form-group">
+                    <label class="form-label" for="forgotEmail">Registered Email</label>
+                    <input id="forgotEmail" type="email" class="form-control" placeholder="student@university.edu" required>
+                </div>
+                <button type="submit" class="btn btn-secondary" style="width:100%;margin-bottom:14px;">
+                    Generate Reset Code
+                </button>
+            </form>
+            <div id="resetCodeAlert" style="display:none;padding:12px;border-radius:12px;background:var(--bg-muted);margin-bottom:14px;font-size:0.86rem;"></div>
+            <form id="forgotResetForm" style="display:none;">
+                <div class="form-group">
+                    <label class="form-label" for="resetCodeInput">Reset Code</label>
+                    <input id="resetCodeInput" type="text" class="form-control" placeholder="8-character code" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="resetNewPassword">New Password (8+ chars, letters &amp; numbers)</label>
+                    <input id="resetNewPassword" type="password" class="form-control" placeholder="New secure password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('loginSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Signing in...';
+            try {
+                const res = await SmartStudy.api('/api/auth/login', {
+                    method: 'POST',
+                    body: {
+                        email: document.getElementById('loginEmail').value,
+                        password: document.getElementById('loginPassword').value,
+                        remember: document.getElementById('rememberMe').checked,
+                    },
+                });
+                SmartStudy.toast(res.message, 'success');
+                window.location.href = '/dashboard';
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+            }
+        });
+
+        const forgotModal = document.getElementById('forgotModal');
+        document.getElementById('openForgotBtn').addEventListener('click', () => forgotModal.classList.add('active'));
+        document.getElementById('closeForgotBtn').addEventListener('click', () => forgotModal.classList.remove('active'));
+
+        document.getElementById('forgotRequestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await SmartStudy.api('/api/auth/forgot-password', {
+                    method: 'POST',
+                    body: { email: document.getElementById('forgotEmail').value },
+                });
+                const alertEl = document.getElementById('resetCodeAlert');
+                alertEl.style.display = 'block';
+                alertEl.innerHTML = `<strong>${SmartStudy.escapeHtml(res.message)}</strong><br>Your verification code: <code style="font-weight:800;font-size:1rem;">${SmartStudy.escapeHtml(res.demo_reset_code)}</code>`;
+                document.getElementById('resetCodeInput').value = res.demo_reset_code;
+                document.getElementById('forgotResetForm').style.display = 'block';
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        });
+
+        document.getElementById('forgotResetForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await SmartStudy.api('/api/auth/reset-password', {
+                    method: 'POST',
+                    body: {
+                        email: document.getElementById('forgotEmail').value,
+                        reset_code: document.getElementById('resetCodeInput').value,
+                        new_password: document.getElementById('resetNewPassword').value,
+                    },
+                });
+                SmartStudy.toast(res.message, 'success');
+                forgotModal.classList.remove('active');
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

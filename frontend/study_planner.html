@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Planner — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="study_planner"
+         data-heading="AI Study Planner"
+         data-subheading="Manage subjects, exam dates, daily hours, and let Gemini AI schedule your study &amp; revision sessions">
+
+        <div class="grid-sidebar-work">
+            <div style="display:flex;flex-direction:column;gap:20px;">
+                <div class="glass-card panel">
+                    <h3 style="margin-bottom:14px;"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Schedule Generator</h3>
+                    <form id="aiPlanForm">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div class="form-group">
+                                <label class="form-label" for="aiDailyHours">Daily Hours</label>
+                                <input id="aiDailyHours" type="number" step="0.5" min="0.5" max="16" value="3.5" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="aiPlanScope">Plan Type</label>
+                                <select id="aiPlanScope" class="form-control">
+                                    <option value="daily">Daily Timetable</option>
+                                    <option value="weekly" selected>Weekly Study Plan</option>
+                                    <option value="revision">Revision Plan</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="aiPlanStartDate">Start Date</label>
+                            <input id="aiPlanStartDate" type="date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="aiFocusNotes">Focus / Priorities (Optional)</label>
+                            <textarea id="aiFocusNotes" class="form-control" style="min-height:70px;" placeholder="e.g. Focus more on Calculus before Friday's exam..."></textarea>
+                        </div>
+                        <button id="aiPlanBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Study Plan
+                        </button>
+                    </form>
+                </div>
+
+                <div class="glass-card panel">
+                    <h3 style="margin-bottom:12px;"><i class="fa-solid fa-book"></i> Subjects &amp; Exam Dates</h3>
+                    <form id="addSubjectForm" style="margin-bottom:16px;">
+                        <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;">
+                            <input id="subName" type="text" class="form-control" placeholder="Subject name" required>
+                            <input id="subCode" type="text" class="form-control" placeholder="Code">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 64px;gap:8px;margin-top:8px;">
+                            <input id="subHours" type="number" min="1" value="20" class="form-control" title="Target Hours">
+                            <input id="subExamDate" type="date" class="form-control" title="Exam Date">
+                            <input id="subColor" type="color" value="#4f46e5" class="form-control" style="padding:4px;height:42px;">
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-sm" style="width:100%;margin-top:10px;">
+                            <i class="fa-solid fa-plus"></i> Add Subject
+                        </button>
+                    </form>
+                    <div id="subjectsList" style="max-height:260px;overflow-y:auto;"></div>
+                </div>
+            </div>
+
+            <div class="glass-card panel">
+                <div class="panel-header" style="flex-wrap:wrap;">
+                    <div>
+                        <h3>Study Schedule &amp; Revision Sessions</h3>
+                        <span id="plannerStatsBadge" class="badge badge-primary" style="margin-top:4px;">0/0 Completed</span>
+                    </div>
+                    <button id="openNewTaskBtn" type="button" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-plus"></i> Add Manual Task
+                    </button>
+                </div>
+
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active" data-plan-filter="all">All</button>
+                    <button type="button" class="tab-btn" data-plan-filter="daily">Daily</button>
+                    <button type="button" class="tab-btn" data-plan-filter="weekly">Weekly</button>
+                    <button type="button" class="tab-btn" data-plan-filter="revision">Revision</button>
+                </div>
+
+                <div id="plannerTasksList"></div>
+            </div>
+        </div>
+
+        <div id="taskModal" class="modal-backdrop">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3 id="taskModalTitle">Add Study Task</h3>
+                    <button id="closeTaskModalBtn" type="button" class="btn btn-ghost btn-sm"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="taskForm">
+                    <input id="editTaskId" type="hidden">
+                    <div class="form-group">
+                        <label class="form-label" for="taskTitle">Task Title</label>
+                        <input id="taskTitle" type="text" class="form-control" required>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="taskSubject">Subject</label>
+                            <select id="taskSubject" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="taskType">Plan Type</label>
+                            <select id="taskType" class="form-control">
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="revision">Revision</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                        <div class="form-group">
+                            <label class="form-label" for="taskDate">Date</label>
+                            <input id="taskDate" type="date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="taskStart">Start Time</label>
+                            <input id="taskStart" type="time" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="taskEnd">End Time</label>
+                            <input id="taskEnd" type="time" class="form-control">
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="taskHours">Duration (Hours)</label>
+                            <input id="taskHours" type="number" step="0.25" min="0.25" max="12" value="1.5" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="taskPriority">Priority</label>
+                            <select id="taskPriority" class="form-control">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="taskDescription">Description</label>
+                        <textarea id="taskDescription" class="form-control" style="min-height:70px;"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width:100%;">Save Study Task</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/planner.js"></script>
+</body>
+</html>

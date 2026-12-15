@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Study AI — Study Smarter. Learn Faster. Achieve More.</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div class="ambient-bg"></div>
+
+    <header class="landing-nav">
+        <div class="nav-inner">
+            <a href="/" class="brand-logo">
+                <img src="/static/images/logo.svg" alt="Smart Study AI Logo">
+                <span>Smart Study <span class="gradient-text">AI</span></span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="#home">Home</a>
+                <a href="#about">About</a>
+                <a href="#features">Features</a>
+                <a href="#how-it-works">How It Works</a>
+            </nav>
+
+            <div class="nav-actions" id="landingAuthActions">
+                <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+                    <i class="fa-solid fa-moon" data-theme-icon></i>
+                </button>
+                <a href="/login" class="btn btn-secondary">Login</a>
+                <a href="/register" class="btn btn-primary">Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="home" class="container">
+        <section class="hero-section">
+            <div class="animate-up">
+                <div class="hero-pill">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>Powered by Google Gemini AI</span>
+                </div>
+                <h1 class="hero-title">
+                    Study Smarter. <span class="gradient-text">Learn Faster.</span> Achieve More.
+                </h1>
+                <p class="hero-subtitle">
+                    Your all-in-one AI academic workspace. Chat with an expert tutor, turn textbooks and PDFs into exam-ready notes, generate adaptive quizzes and flashcards, and track every hour of progress.
+                </p>
+                <div class="hero-cta">
+                    <a href="/register" class="btn btn-primary btn-lg">
+                        <i class="fa-solid fa-rocket"></i> Start Learning Free
+                    </a>
+                    <a href="/login" class="btn btn-secondary btn-lg">
+                        <i class="fa-solid fa-right-to-bracket"></i> Student Login
+                    </a>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat">
+                        <strong>9+ AI Tools</strong>
+                        <span>Notes, PDF, Quiz &amp; Planner</span>
+                    </div>
+                    <div class="hero-stat">
+                        <strong>Real-Time Analytics</strong>
+                        <span>Streaks &amp; Topic Mastery</span>
+                    </div>
+                    <div class="hero-stat">
+                        <strong>PDF Export</strong>
+                        <span>Download Exam Notes Anytime</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card hero-preview-card">
+                <div class="preview-header">
+                    <span class="badge badge-primary"><i class="fa-solid fa-brain"></i> AI Study Hub</span>
+                    <span class="badge badge-success"><i class="fa-solid fa-fire"></i> 12-Day Streak</span>
+                </div>
+
+                <div class="preview-metrics">
+                    <div class="preview-metric-box">
+                        <span>Weekly Study</span>
+                        <strong>18.5 hrs</strong>
+                    </div>
+                    <div class="preview-metric-box">
+                        <span>Quiz Average</span>
+                        <strong>91.4%</strong>
+                    </div>
+                    <div class="preview-metric-box">
+                        <span>Topics Mastered</span>
+                        <strong>24 / 28</strong>
+                    </div>
+                    <div class="preview-metric-box">
+                        <span>Flashcards Learned</span>
+                        <strong>142 cards</strong>
+                    </div>
+                </div>
+
+                <div style="background:var(--bg-muted);padding:14px;border-radius:14px;border:1px solid var(--border-color);">
+                    <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.86rem;color:var(--brand-indigo);margin-bottom:6px;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Gemini AI Recommendation
+                    </div>
+                    <p style="font-size:0.85rem;color:var(--text-secondary);">
+                        "Your Operating Systems exam is in 6 days. Review Deadlock Prevention flashcards and take a 10-question medium quiz today."
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="section-block">
+            <div class="glass-card about-panel">
+                <div>
+                    <span class="badge badge-primary">About Smart Study AI</span>
+                    <h2 style="font-size:1.95rem;font-weight:800;margin:12px 0;">Built for Modern Students Who Value Deep Understanding</h2>
+                    <p style="color:var(--text-secondary);margin-bottom:16px;">
+                        Students spend hours jumping between PDFs, scattered notes, flashcard apps, and calendars. Smart Study AI unifies your entire academic workflow in one fast, secure workspace backed by Google Gemini and MySQL persistence.
+                    </p>
+                    <p style="color:var(--text-secondary);">
+                        Whether you are preparing for university finals, competitive exams, or daily coursework, every note, quiz score, uploaded lecture slide, and study session stays organized in your personal Resource Library.
+                    </p>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                    <div class="glass-card" style="padding:18px;">
+                        <i class="fa-solid fa-shield-halved" style="color:var(--brand-indigo);font-size:1.4rem;margin-bottom:8px;"></i>
+                        <h4>Secure &amp; Private</h4>
+                        <p style="font-size:0.84rem;color:var(--text-muted);">Hashed passwords, protected sessions, and user-isolated MySQL storage.</p>
+                    </div>
+                    <div class="glass-card" style="padding:18px;">
+                        <i class="fa-solid fa-file-pdf" style="color:var(--brand-purple);font-size:1.4rem;margin-bottom:8px;"></i>
+                        <h4>PDF Intelligence</h4>
+                        <p style="font-size:0.84rem;color:var(--text-muted);">Upload lecture PDFs, ask questions, extract topics, and generate revision drills.</p>
+                    </div>
+                    <div class="glass-card" style="padding:18px;">
+                        <i class="fa-solid fa-chart-line" style="color:var(--brand-blue);font-size:1.4rem;margin-bottom:8px;"></i>
+                        <h4>Visual Analytics</h4>
+                        <p style="font-size:0.84rem;color:var(--text-muted);">Interactive Chart.js dashboards tracking daily, weekly, and subject growth.</p>
+                    </div>
+                    <div class="glass-card" style="padding:18px;">
+                        <i class="fa-solid fa-moon" style="color:var(--warning);font-size:1.4rem;margin-bottom:8px;"></i>
+                        <h4>Light &amp; Dark Modes</h4>
+                        <p style="font-size:0.84rem;color:var(--text-muted);">Eye-friendly themes tailored for daytime lectures and late-night revision.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="features" class="section-block">
+            <div class="section-heading">
+                <span class="badge badge-primary">Platform Features</span>
+                <h2>Everything You Need to Master Any Subject</h2>
+                <p>Nine integrated AI tools designed to turn passive reading into active mastery.</p>
+            </div>
+
+            <div class="features-grid">
+                <article class="glass-card feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-robot"></i></div>
+                    <h3>AI Study Assistant</h3>
+                    <p>Ask academic questions, solve numerical problems step-by-step, get real-world examples, and keep subject-wise chat history.</p>
+                </article>
+                <article class="glass-card feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-note-sticky"></i></div>
+                    <h3>AI Notes &amp; Summarizer</h3>
+                    <p>Generate detailed, short, bullet-point, or exam-oriented notes with key highlights, save to MySQL, and export as PDF.</p>
+                </article>
+                <article class="glass-card feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3>AI PDF Analyzer</h3>
+                    <p>Upload textbook chapters or slides to extract text, summarize concepts, list key topics, and ask document Q&amp;A.</p>
+                </article>
+                <article class="glass-card feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-circle-question"></i></div>
+                    <h3>AI Quiz Generator</h3>
+                    <p>Create custom MCQs by subject, topic, and difficulty with instant grading and step-by-step answer explanations.</p>
+                </article>
+                <article class="glass-card feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-layer-group"></i></div>
+                    <h3>AI Flashcard Studio</h3>
+                    <p>Generate active-recall Q&amp;A decks with 3D flip animations, learned tracking, and deck mastery meters.</p>
+                </article>
+                <article class="glass-card feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                    <h3>AI Study Planner</h3>
+                    <p>Add exam dates and daily hours to auto-build daily timetables, weekly study plans, and spaced revision blocks.</p>
+                </article>
+            </div>
+        </section>
+
+        <section id="how-it-works" class="section-block">
+            <div class="section-heading">
+                <span class="badge badge-primary">How It Works</span>
+                <h2>From Raw Syllabus to Exam Confidence in 3 Steps</h2>
+            </div>
+            <div class="steps-grid">
+                <div class="glass-card step-card">
+                    <div class="step-number">01</div>
+                    <h3>Create Your Study Profile</h3>
+                    <p style="color:var(--text-secondary);font-size:0.92rem;margin-top:8px;">
+                        Register in seconds, add your subjects and upcoming exam dates, and set your daily study hour goals.
+                    </p>
+                </div>
+                <div class="glass-card step-card">
+                    <div class="step-number">02</div>
+                    <h3>Learn &amp; Practice with AI</h3>
+                    <p style="color:var(--text-secondary);font-size:0.92rem;margin-top:8px;">
+                        Upload PDFs, generate exam notes, chat with the AI Tutor, and test yourself with AI quizzes and flashcards.
+                    </p>
+                </div>
+                <div class="glass-card step-card">
+                    <div class="step-number">03</div>
+                    <h3>Track Mastery &amp; Streaks</h3>
+                    <p style="color:var(--text-secondary);font-size:0.92rem;margin-top:8px;">
+                        Monitor weekly study hours, quiz accuracy, and topic completion through interactive Chart.js analytics.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="landing-footer">
+        <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div class="brand-logo" style="font-size:1rem;">
+                <img src="/static/images/logo.svg" alt="Smart Study AI" style="width:28px;height:28px;">
+                <span>Smart Study AI</span>
+            </div>
+            <p>AI-Powered Learning Platform &bull; Built with Flask, MySQL &amp; Google Gemini API</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        fetch(SmartStudy.apiUrl('/api/auth/profile'), { credentials: 'include' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+                if (data && data.user) {
+                    const actions = document.getElementById('landingAuthActions');
+                    actions.innerHTML = `
+                        <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+                            <i class="fa-solid fa-moon" data-theme-icon></i>
+                        </button>
+                        <a href="/dashboard" class="btn btn-primary"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>`;
+                    SmartStudy.updateThemeIcon();
+                    actions.querySelector('[data-theme-toggle]').addEventListener('click', () => SmartStudy.toggleTheme(false));
+                }
+            })
+            .catch(() => {});
+    </script>
+</body>
+</html>

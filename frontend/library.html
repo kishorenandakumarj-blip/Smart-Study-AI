@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resource Library — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="library"
+         data-heading="Resource Library"
+         data-subheading="Search, organize by subject, edit, export, and manage your saved notes, summaries, quizzes, and flashcards">
+
+        <div class="glass-card panel" style="margin-bottom:22px;">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+                <div style="display:flex;flex-wrap:wrap;gap:10px;flex:1;">
+                    <input id="libSearchInput" type="search" class="form-control" style="max-width:320px;" placeholder="Search notes, summaries, quizzes, decks...">
+                    <select id="libTypeSelect" class="form-control" style="width:auto;min-width:160px;">
+                        <option value="all">All Resources</option>
+                        <option value="notes">Notes</option>
+                        <option value="summaries">Summaries</option>
+                        <option value="quizzes">Quizzes</option>
+                        <option value="flashcards">Flashcards</option>
+                    </select>
+                    <select id="libSubjectSelect" class="form-control" style="width:auto;min-width:170px;"></select>
+                </div>
+                <button id="libRefreshBtn" type="button" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-rotate"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <div id="libraryGrid" class="features-grid"></div>
+
+        <div id="libEditModal" class="modal-backdrop">
+            <div class="modal-box" style="max-width:720px;">
+                <div class="modal-header">
+                    <h3 id="libModalHeading">Edit Resource</h3>
+                    <button id="closeLibModalBtn" type="button" class="btn btn-ghost btn-sm"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="libEditForm">
+                    <input id="libEditId" type="hidden">
+                    <div class="form-group">
+                        <label class="form-label" for="libEditTitle">Title</label>
+                        <input id="libEditTitle" type="text" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="libEditSubject">Subject</label>
+                        <select id="libEditSubject" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="libEditContent">Content (Markdown)</label>
+                        <textarea id="libEditContent" class="form-control" style="min-height:240px;" required></textarea>
+                    </div>
+                    <div style="display:flex;gap:10px;justify-content:flex-end;">
+                        <button id="libExportPdfBtn" type="button" class="btn btn-secondary">
+                            <i class="fa-solid fa-file-arrow-down"></i> Export PDF
+                        </button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        let libraryItems = [];
+
+        async function loadLibrary() {
+            const q = document.getElementById('libSearchInput').value.trim();
+            const type = document.getElementById('libTypeSelect').value;
+            const subjectId = document.getElementById('libSubjectSelect').value || 'all';
+            const url = `/api/library?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}&subject_id=${encodeURIComponent(subjectId)}`;
+
+            const grid = document.getElementById('libraryGrid');
+            try {
+                const { items } = await SmartStudy.api(url);
+                libraryItems = items;
+                if (!items.length) {
+                    grid.innerHTML = `<div class="glass-card panel" style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:48px;">
+                        <i class="fa-solid fa-folder-open" style="font-size:2.2rem;margin-bottom:10px;"></i>
+                        <p>No matching learning resources found.</p>
+                    </div>`;
+                    return;
+                }
+
+                const iconMap = {
+                    notes: 'fa-note-sticky',
+                    summaries: 'fa-align-left',
+                    quizzes: 'fa-circle-question',
+                    flashcards: 'fa-layer-group',
+                };
+
+                grid.innerHTML = items.map((item, idx) => `
+                    <article class="glass-card feature-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                                <span class="badge badge-primary"><i class="fa-solid ${iconMap[item.resource_type] || 'fa-file'}"></i> ${SmartStudy.escapeHtml(item.resource_type)}</span>
+                                <span style="font-size:0.76rem;color:var(--text-muted);">${SmartStudy.escapeHtml(item.created_at)}</span>
+                            </div>
+                            <h3 style="margin-bottom:6px;">${SmartStudy.escapeHtml(item.title)}</h3>
+                            <p style="font-size:0.8rem;color:var(--brand-indigo);font-weight:600;margin-bottom:10px;">
+                                ${SmartStudy.escapeHtml(item.subject_name)} &bull; ${SmartStudy.escapeHtml(item.subtype)}
+                            </p>
+                            <p style="font-size:0.86rem;color:var(--text-secondary);">${SmartStudy.escapeHtml(item.preview)}</p>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color);">
+                            ${
+                                item.resource_type === 'notes' || item.resource_type === 'summaries'
+                                    ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditResource(${idx})"><i class="fa-solid fa-pen"></i> Edit</button>
+                                       <button type="button" class="btn btn-primary btn-sm" onclick="SmartStudy.downloadNotePdf(${item.id}, decodeURIComponent('${encodeURIComponent(item.title)}'))"><i class="fa-solid fa-file-arrow-down"></i> PDF</button>`
+                                    : item.resource_type === 'quizzes'
+                                    ? `<a href="/quiz?quiz_id=${item.id}" class="btn btn-primary btn-sm">Launch Quiz</a>`
+                                    : `<a href="/flashcards?deck=${encodeURIComponent(item.deck_name)}" class="btn btn-primary btn-sm">Study Deck</a>`
+                            }
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteLibraryItem(${idx})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </article>`).join('');
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        function openEditResource(idx) {
+            const item = libraryItems[idx];
+            document.getElementById('libEditId').value = item.id;
+            document.getElementById('libEditTitle').value = item.title;
+            document.getElementById('libEditSubject').value = item.subject_id || '';
+            document.getElementById('libEditContent').value = item.content || '';
+            document.getElementById('libEditModal').classList.add('active');
+        }
+
+        async function deleteLibraryItem(idx) {
+            const item = libraryItems[idx];
+            try {
+                if (item.resource_type === 'notes' || item.resource_type === 'summaries') {
+                    await SmartStudy.api(`/api/notes/${item.id}`, { method: 'DELETE' });
+                } else if (item.resource_type === 'quizzes') {
+                    await SmartStudy.api(`/api/quizzes/${item.id}`, { method: 'DELETE' });
+                } else if (item.resource_type === 'flashcards') {
+                    await SmartStudy.api(`/api/flashcards/deck?deck_name=${encodeURIComponent(item.deck_name)}`, { method: 'DELETE' });
+                }
+                SmartStudy.toast('Resource deleted.', 'info');
+                loadLibrary();
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await SmartStudy.loadSubjectsInto(document.getElementById('libSubjectSelect'));
+            await SmartStudy.loadSubjectsInto(document.getElementById('libEditSubject'));
+            loadLibrary();
+
+            document.getElementById('libSearchInput').addEventListener('input', loadLibrary);
+            document.getElementById('libTypeSelect').addEventListener('change', loadLibrary);
+            document.getElementById('libSubjectSelect').addEventListener('change', loadLibrary);
+            document.getElementById('libRefreshBtn').addEventListener('click', loadLibrary);
+
+            const modal = document.getElementById('libEditModal');
+            document.getElementById('closeLibModalBtn').addEventListener('click', () => modal.classList.remove('active'));
+            document.getElementById('libExportPdfBtn').addEventListener('click', () => {
+                const id = document.getElementById('libEditId').value;
+                const title = document.getElementById('libEditTitle').value;
+                if (id) SmartStudy.downloadNotePdf(id, title);
+            });
+            document.getElementById('libEditForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('libEditId').value;
+                try {
+                    await SmartStudy.api(`/api/notes/${id}`, {
+                        method: 'PUT',
+                        body: {
+                            title: document.getElementById('libEditTitle').value,
+                            subject_id: document.getElementById('libEditSubject').value || null,
+                            content: document.getElementById('libEditContent').value,
+                        },
+                    });
+                    modal.classList.remove('active');
+                    SmartStudy.toast('Resource updated!', 'success');
+                    loadLibrary();
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

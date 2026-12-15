@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Smart Study AI - Responsive Layout Rules
+   ========================================================================== */
+
+@media (max-width: 1120px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .grid-2-1,
+    .grid-sidebar-work,
+    .chat-layout {
+        grid-template-columns: 1fr;
+    }
+    .chat-layout {
+        height: auto;
+    }
+    .chat-box {
+        min-height: 480px;
+    }
+}
+
+@media (max-width: 960px) {
+    .hero-section,
+    .about-panel,
+    .auth-wrapper {
+        grid-template-columns: 1fr;
+    }
+    .auth-showcase {
+        display: none;
+    }
+    .features-grid,
+    .steps-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .nav-links {
+        display: none;
+    }
+    .mobile-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        background: var(--bg-secondary);
+    }
+    .sidebar.open {
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 640px) {
+    .kpi-grid,
+    .features-grid,
+    .steps-grid,
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+    .page-content {
+        padding: 18px 14px 32px;
+    }
+    .topbar {
+        padding: 12px 14px;
+    }
+    .user-chip .user-name-label {
+        display: none;
+    }
+    .notif-dropdown {
+        width: calc(100vw - 28px);
+        right: -50px;
+    }
+    .chat-bubble {
+        max-width: 94%;
+    }
+}

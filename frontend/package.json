@@ -1,0 +1,13 @@
+{
+  "name": "smart-study-ai-frontend",
+  "version": "1.0.0",
+  "description": "Standalone HTML5/CSS3/Vanilla JS frontend for Smart Study AI",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI PDF Analyzer — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="pdf_analyzer"
+         data-heading="AI PDF Analyzer"
+         data-subheading="Upload study PDFs to extract text, summarize, generate notes, revision questions, and ask Q&amp;A">
+
+        <div class="grid-sidebar-work">
+            <div class="glass-card panel">
+                <h3 style="margin-bottom:14px;">Upload Study PDF</h3>
+                <div class="form-group">
+                    <label class="form-label" for="pdfSubject">Subject (Optional)</label>
+                    <select id="pdfSubject" class="form-control"></select>
+                </div>
+
+                <div id="pdfDropzone" class="dropzone">
+                    <i class="fa-solid fa-cloud-arrow-up" style="font-size:2rem;color:var(--brand-indigo);margin-bottom:10px;"></i>
+                    <p style="font-weight:700;font-size:0.92rem;">Drag &amp; drop a PDF here, or click to select</p>
+                    <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Max size: 15 MB (.pdf)</p>
+                    <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" hidden>
+                </div>
+
+                <hr style="border:none;border-top:1px solid var(--border-color);margin:20px 0;">
+                <h4 style="margin-bottom:10px;">Uploaded Documents</h4>
+                <div id="pdfDocList" style="max-height:360px;overflow-y:auto;"></div>
+            </div>
+
+            <div class="glass-card panel">
+                <div id="pdfEmptyState" style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+                    <i class="fa-solid fa-file-pdf" style="font-size:2.6rem;color:var(--brand-indigo);margin-bottom:12px;"></i>
+                    <h3>Select or Upload a PDF Document</h3>
+                    <p style="margin-top:6px;">Once uploaded, you can summarize it, extract important topics, generate notes, create revision questions, and chat with the document.</p>
+                </div>
+
+                <div id="pdfWorkspace" style="display:none;">
+                    <div class="panel-header" style="flex-wrap:wrap;">
+                        <div>
+                            <h3 id="activeDocName">document.pdf</h3>
+                            <span id="activeDocMeta" class="badge badge-primary" style="margin-top:4px;">0 pages</span>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                            <button type="button" class="btn btn-primary btn-sm" data-pdf-action="summarize"><i class="fa-solid fa-compress"></i> Summarize</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-pdf-action="topics"><i class="fa-solid fa-list-check"></i> Key Topics</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-pdf-action="notes"><i class="fa-solid fa-note-sticky"></i> Save as Notes</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-pdf-action="revision_questions"><i class="fa-solid fa-circle-question"></i> Revision Qs</button>
+                        </div>
+                    </div>
+
+                    <form id="pdfAskForm" style="display:flex;gap:10px;margin-bottom:18px;">
+                        <input id="pdfQuestionInput" type="text" class="form-control" placeholder="Ask a question about this uploaded PDF..." required>
+                        <button id="pdfAskBtn" type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-paper-plane"></i> Ask PDF
+                        </button>
+                    </form>
+
+                    <div id="pdfQaAnswer" style="display:none;padding:16px;border-radius:14px;background:var(--bg-muted);border:1px solid var(--border-strong);margin-bottom:18px;"></div>
+                    <div id="pdfAnalysisOutput" class="ai-markdown" style="margin-bottom:20px;"></div>
+
+                    <details style="background:var(--bg-muted);padding:14px;border-radius:12px;">
+                        <summary style="cursor:pointer;font-weight:700;font-size:0.9rem;">Extracted Text Preview</summary>
+                        <pre id="pdfExtractedPreview" style="white-space:pre-wrap;font-size:0.82rem;margin-top:10px;max-height:240px;overflow-y:auto;"></pre>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        let activeDocId = null;
+
+        async function loadPdfDocs() {
+            const list = document.getElementById('pdfDocList');
+            try {
+                const { documents } = await SmartStudy.api('/api/pdf/documents');
+                if (!documents.length) {
+                    list.innerHTML = '<p style="color:var(--text-muted);font-size:0.84rem;">No PDFs uploaded yet.</p>';
+                    return;
+                }
+                list.innerHTML = documents.map((d) => `
+                    <div style="padding:11px;border-radius:12px;border:1px solid ${d.id === activeDocId ? 'var(--brand-indigo)' : 'var(--border-color)'};margin-bottom:8px;background:var(--bg-secondary);">
+                        <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+                            <div style="cursor:pointer;flex:1;" onclick="selectPdfDoc(${d.id})">
+                                <div style="font-weight:700;font-size:0.86rem;word-break:break-word;">${SmartStudy.escapeHtml(d.original_filename)}</div>
+                                <div style="font-size:0.75rem;color:var(--text-muted);">${d.page_count} pages • ${SmartStudy.escapeHtml(d.subject_name)}</div>
+                            </div>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deletePdfDoc(${d.id})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`).join('');
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function selectPdfDoc(docId) {
+            activeDocId = docId;
+            try {
+                const { document: doc } = await SmartStudy.api(`/api/pdf/${docId}`);
+                document.getElementById('pdfEmptyState').style.display = 'none';
+                document.getElementById('pdfWorkspace').style.display = 'block';
+                document.getElementById('activeDocName').textContent = doc.original_filename;
+                document.getElementById('activeDocMeta').textContent = `${doc.page_count} pages • ${doc.subject_name}`;
+                document.getElementById('pdfExtractedPreview').textContent = doc.extracted_preview || '';
+                document.getElementById('pdfQaAnswer').style.display = 'none';
+                renderSavedPdfInsights(doc);
+                loadPdfDocs();
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        function renderSavedPdfInsights(doc) {
+            const out = document.getElementById('pdfAnalysisOutput');
+            let html = '';
+            if (doc.summary) {
+                html += `<h3>Summary</h3>${SmartStudy.renderMarkdown(doc.summary)}`;
+            }
+            if (doc.important_topics && doc.important_topics.length) {
+                html += `<h3>Important Topics</h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">` +
+                    doc.important_topics.map((t) => `<span class="badge badge-primary">${SmartStudy.escapeHtml(t)}</span>`).join('') +
+                    `</div>`;
+            }
+            if (doc.revision_questions && doc.revision_questions.length) {
+                html += `<h3>Revision Questions</h3>` + doc.revision_questions.map((q, i) => `
+                    <div style="padding:12px;border-radius:12px;border:1px solid var(--border-color);margin-bottom:10px;">
+                        <strong>Q${i + 1}: ${SmartStudy.escapeHtml(q.question)}</strong>
+                        <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;"><strong>Answer:</strong> ${SmartStudy.escapeHtml(q.answer)}</p>
+                    </div>`).join('');
+            }
+            out.innerHTML = html || '<p style="color:var(--text-muted);">Choose an AI action above (Summarize, Key Topics, Save as Notes, or Revision Questions).</p>';
+        }
+
+        async function deletePdfDoc(docId) {
+            try {
+                await SmartStudy.api(`/api/pdf/${docId}`, { method: 'DELETE' });
+                if (activeDocId === docId) {
+                    activeDocId = null;
+                    document.getElementById('pdfWorkspace').style.display = 'none';
+                    document.getElementById('pdfEmptyState').style.display = 'block';
+                }
+                SmartStudy.toast('Document deleted.', 'info');
+                loadPdfDocs();
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function uploadPdfFile(file) {
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            const subId = document.getElementById('pdfSubject').value;
+            if (subId) formData.append('subject_id', subId);
+
+            SmartStudy.toast('Uploading and extracting PDF text...', 'info');
+            try {
+                const res = await SmartStudy.api('/api/pdf/upload', { method: 'POST', body: formData });
+                SmartStudy.toast(res.message, 'success');
+                await selectPdfDoc(res.id);
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await SmartStudy.loadSubjectsInto(document.getElementById('pdfSubject'));
+            loadPdfDocs();
+
+            const dropzone = document.getElementById('pdfDropzone');
+            const fileInput = document.getElementById('pdfFileInput');
+            dropzone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => uploadPdfFile(e.target.files[0]));
+            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+                uploadPdfFile(e.dataTransfer.files[0]);
+            });
+
+            document.querySelectorAll('[data-pdf-action]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (!activeDocId) return;
+                    const action = btn.dataset.pdfAction;
+                    const orig = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner spinner-dark"></span>';
+                    try {
+                        const res = await SmartStudy.api(`/api/pdf/${activeDocId}/analyze`, {
+                            method: 'POST',
+                            body: { action },
+                        });
+                        if (action === 'notes') {
+                            document.getElementById('pdfAnalysisOutput').innerHTML = `<h3>${SmartStudy.escapeHtml(res.title)} (Saved to Notes!)</h3>${SmartStudy.renderMarkdown(res.content)}`;
+                            SmartStudy.toast('Notes generated & saved to your Resource Library!', 'success');
+                        } else {
+                            await selectPdfDoc(activeDocId);
+                            SmartStudy.toast('PDF analysis complete!', 'success');
+                        }
+                    } catch (err) {
+                        SmartStudy.toast(err.message, 'error');
+                    } finally {
+                        btn.disabled = false;
+                        btn.innerHTML = orig;
+                    }
+                });
+            });
+
+            document.getElementById('pdfAskForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!activeDocId) return;
+                const btn = document.getElementById('pdfAskBtn');
+                const box = document.getElementById('pdfQaAnswer');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner"></span>';
+                try {
+                    const res = await SmartStudy.api(`/api/pdf/${activeDocId}/ask`, {
+                        method: 'POST',
+                        body: { question: document.getElementById('pdfQuestionInput').value },
+                    });
+                    box.style.display = 'block';
+                    box.innerHTML = `<div style="font-weight:700;color:var(--brand-indigo);margin-bottom:6px;"><i class="fa-solid fa-robot"></i> PDF Answer</div><div class="ai-markdown">${SmartStudy.renderMarkdown(res.answer)}</div>`;
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Ask PDF';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

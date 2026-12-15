@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Notes &amp; Summarizer — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="notes"
+         data-heading="AI Notes Generator &amp; Text Summarizer"
+         data-subheading="Create structured exam notes, highlight key concepts, summarize long texts, and export to PDF">
+
+        <div class="tab-bar">
+            <button type="button" class="tab-btn active" data-mode-tab="notes">
+                <i class="fa-solid fa-note-sticky"></i> AI Notes Generator
+            </button>
+            <button type="button" class="tab-btn" data-mode-tab="summarizer">
+                <i class="fa-solid fa-align-left"></i> AI Text Summarizer
+            </button>
+        </div>
+
+        <div class="grid-sidebar-work">
+            <div class="glass-card panel">
+                <form id="notesGeneratorForm">
+                    <h3 style="margin-bottom:14px;">Generate Study Notes</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="notesSubject">Subject</label>
+                        <select id="notesSubject" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="notesTopic">Topic</label>
+                        <input id="notesTopic" type="text" class="form-control" placeholder="e.g. Neural Networks & Backpropagation" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="notesType">Note Format</label>
+                        <select id="notesType" class="form-control">
+                            <option value="detailed">Detailed Notes</option>
+                            <option value="short">Short Quick Notes</option>
+                            <option value="bullet">Bullet-Point Notes</option>
+                            <option value="exam">Exam-Oriented Notes</option>
+                        </select>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:0.86rem;cursor:pointer;">
+                        <input id="notesAutoSave" type="checkbox" checked> Automatically save to MySQL
+                    </label>
+                    <button id="generateNotesBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Notes
+                    </button>
+                </form>
+
+                <form id="textSummarizerForm" style="display:none;">
+                    <h3 style="margin-bottom:14px;">Summarize Long Text</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="sumSubject">Subject (Optional)</label>
+                        <select id="sumSubject" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sumMode">Summary Mode</label>
+                        <select id="sumMode" class="form-control">
+                            <option value="summary_short">Short Summary</option>
+                            <option value="summary_detailed">Detailed Summary</option>
+                            <option value="summary_key_points">Extract Key Points</option>
+                            <option value="summary_exam">Exam-Oriented Summary</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sumText">Paste Long Text / Article / Lecture</label>
+                        <textarea id="sumText" class="form-control" style="min-height:190px;" placeholder="Paste at least 40 characters of textbook or lecture content..." required></textarea>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:0.86rem;cursor:pointer;">
+                        <input id="sumAutoSave" type="checkbox" checked> Automatically save to MySQL
+                    </label>
+                    <button id="summarizeTextBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                        <i class="fa-solid fa-compress"></i> Summarize Text
+                    </button>
+                </form>
+
+                <hr style="border:none;border-top:1px solid var(--border-color);margin:20px 0;">
+                <h4 style="margin-bottom:10px;">Recent Saved Notes &amp; Summaries</h4>
+                <div id="savedNotesList" style="max-height:300px;overflow-y:auto;"></div>
+            </div>
+
+            <div class="glass-card panel">
+                <div class="panel-header" style="flex-wrap:wrap;">
+                    <div>
+                        <h3 id="outputNoteTitle">Generated Output Preview</h3>
+                        <span id="outputNoteMeta" class="badge badge-primary" style="margin-top:4px;">Ready</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button id="saveCurrentNoteBtn" type="button" class="btn btn-secondary btn-sm" disabled>
+                            <i class="fa-solid fa-floppy-disk"></i> Save to MySQL
+                        </button>
+                        <button id="exportPdfBtn" type="button" class="btn btn-primary btn-sm" disabled>
+                            <i class="fa-solid fa-file-arrow-down"></i> Export PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div id="highlightsPanel" style="display:none;margin-bottom:18px;">
+                    <h4 style="font-size:0.9rem;color:var(--brand-indigo);margin-bottom:10px;">
+                        <i class="fa-solid fa-highlighter"></i> Highlighted Important Points
+                    </h4>
+                    <div id="highlightsList"></div>
+                </div>
+
+                <div id="outputNoteContent" class="ai-markdown" style="min-height:320px;">
+                    <p style="color:var(--text-muted);">
+                        Enter a topic or paste long text on the left and click Generate to view structured AI notes, key highlights, and PDF export options.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        if (window.location.pathname.includes('summarizer') || new URLSearchParams(window.location.search).get('tab') === 'summarizer') {
+            document.getElementById('pageContent').dataset.activePage = 'summarizer';
+        }
+    </script>
+    <script>
+        let currentOutput = null;
+        let savedNotesCache = [];
+
+        function switchTab(mode) {
+            document.querySelectorAll('[data-mode-tab]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.modeTab === mode);
+            });
+            document.getElementById('notesGeneratorForm').style.display = mode === 'notes' ? 'block' : 'none';
+            document.getElementById('textSummarizerForm').style.display = mode === 'summarizer' ? 'block' : 'none';
+        }
+
+        function displayNoteResult(note) {
+            currentOutput = note;
+            document.getElementById('outputNoteTitle').textContent = note.title || 'Study Notes';
+            document.getElementById('outputNoteMeta').textContent = `${note.subject_name || 'General'} • ${(note.note_type || '').replace(/_/g, ' ')}`;
+            document.getElementById('outputNoteContent').innerHTML = SmartStudy.renderMarkdown(note.content);
+
+            const hlPanel = document.getElementById('highlightsPanel');
+            const hlList = document.getElementById('highlightsList');
+            if (note.highlights && note.highlights.length) {
+                hlPanel.style.display = 'block';
+                hlList.innerHTML = note.highlights.map((h) => `<div class="highlight-chip"><i class="fa-solid fa-star" style="color:var(--warning);margin-right:6px;"></i>${SmartStudy.escapeHtml(h)}</div>`).join('');
+            } else {
+                hlPanel.style.display = 'none';
+            }
+            document.getElementById('exportPdfBtn').disabled = false;
+            document.getElementById('saveCurrentNoteBtn').disabled = Boolean(note.id);
+        }
+
+        async function loadSavedNotes() {
+            const list = document.getElementById('savedNotesList');
+            try {
+                const { notes } = await SmartStudy.api('/api/notes');
+                savedNotesCache = notes;
+                if (!notes.length) {
+                    list.innerHTML = '<p style="color:var(--text-muted);font-size:0.84rem;">No saved notes yet.</p>';
+                    return;
+                }
+                list.innerHTML = notes.slice(0, 15).map((n, idx) => `
+                    <div style="padding:10px;border-radius:10px;border:1px solid var(--border-color);margin-bottom:8px;cursor:pointer;background:var(--bg-secondary);"
+                         onclick="displayNoteResult(savedNotesCache[${idx}])">
+                        <div style="font-weight:700;font-size:0.86rem;">${SmartStudy.escapeHtml(n.title)}</div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);">${SmartStudy.escapeHtml(n.subject_name)} • ${n.note_type.replace(/_/g, ' ')}</div>
+                    </div>`).join('');
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (window.location.pathname.includes('summarizer') || new URLSearchParams(window.location.search).get('tab') === 'summarizer') {
+                switchTab('summarizer');
+            }
+            await SmartStudy.loadSubjectsInto(document.getElementById('notesSubject'));
+            await SmartStudy.loadSubjectsInto(document.getElementById('sumSubject'));
+            loadSavedNotes();
+
+            document.querySelectorAll('[data-mode-tab]').forEach((btn) => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.modeTab));
+            });
+
+            document.getElementById('notesGeneratorForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('generateNotesBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner"></span> Generating...';
+                try {
+                    const subEl = document.getElementById('notesSubject');
+                    const res = await SmartStudy.api('/api/notes/generate', {
+                        method: 'POST',
+                        body: {
+                            subject_id: subEl.value || null,
+                            subject_name: subEl.options[subEl.selectedIndex]?.text || 'General',
+                            topic: document.getElementById('notesTopic').value,
+                            note_type: document.getElementById('notesType').value,
+                            auto_save: document.getElementById('notesAutoSave').checked,
+                        },
+                    });
+                    displayNoteResult(res);
+                    loadSavedNotes();
+                    SmartStudy.toast('Study notes generated!', 'success');
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Notes';
+                }
+            });
+
+            document.getElementById('textSummarizerForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('summarizeTextBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner"></span> Summarizing...';
+                try {
+                    const subEl = document.getElementById('sumSubject');
+                    const res = await SmartStudy.api('/api/notes/summarize', {
+                        method: 'POST',
+                        body: {
+                            subject_id: subEl.value || null,
+                            mode: document.getElementById('sumMode').value,
+                            text: document.getElementById('sumText').value,
+                            auto_save: document.getElementById('sumAutoSave').checked,
+                        },
+                    });
+                    res.subject_name = subEl.options[subEl.selectedIndex]?.text || 'General';
+                    displayNoteResult(res);
+                    loadSavedNotes();
+                    SmartStudy.toast('Summary generated!', 'success');
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-compress"></i> Summarize Text';
+                }
+            });
+
+            document.getElementById('saveCurrentNoteBtn').addEventListener('click', async () => {
+                if (!currentOutput) return;
+                try {
+                    const res = await SmartStudy.api('/api/notes', {
+                        method: 'POST',
+                        body: {
+                            title: currentOutput.title,
+                            topic: currentOutput.topic || currentOutput.title,
+                            note_type: currentOutput.note_type,
+                            content: currentOutput.content,
+                            highlights: currentOutput.highlights || [],
+                        },
+                    });
+                    currentOutput.id = res.id;
+                    document.getElementById('saveCurrentNoteBtn').disabled = true;
+                    loadSavedNotes();
+                    SmartStudy.toast('Saved to MySQL!', 'success');
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                }
+            });
+
+            document.getElementById('exportPdfBtn').addEventListener('click', async () => {
+                if (!currentOutput) return;
+                try {
+                    if (currentOutput.id) {
+                        await SmartStudy.downloadNotePdf(currentOutput.id, currentOutput.title);
+                    } else {
+                        const blob = await SmartStudy.api('/api/notes/export-pdf', {
+                            method: 'POST',
+                            body: currentOutput,
+                        });
+                        SmartStudy.downloadBlob(blob, `${(currentOutput.title || 'study_notes').replace(/\s+/g, '_')}.pdf`);
+                        SmartStudy.toast('PDF downloaded!', 'success');
+                    }
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

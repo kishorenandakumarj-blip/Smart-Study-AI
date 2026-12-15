@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progress Tracker — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="progress"
+         data-heading="Learning Progress &amp; Analytics"
+         data-subheading="Visual analytics for daily study hours, weekly/monthly trends, subject performance, and topic mastery">
+
+        <section class="kpi-grid">
+            <div class="glass-card kpi-card">
+                <div>
+                    <div class="kpi-label">This Week</div>
+                    <div id="progWeeklyHours" class="kpi-value">0 hrs</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(37,99,235,0.14);color:var(--brand-blue);"><i class="fa-solid fa-calendar-week"></i></div>
+            </div>
+            <div class="glass-card kpi-card">
+                <div>
+                    <div class="kpi-label">This Month</div>
+                    <div id="progMonthlyHours" class="kpi-value">0 hrs</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(124,58,237,0.14);color:var(--brand-purple);"><i class="fa-solid fa-calendar"></i></div>
+            </div>
+            <div class="glass-card kpi-card">
+                <div>
+                    <div class="kpi-label">Completed Topics</div>
+                    <div id="progTopics" class="kpi-value">0/0</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(16,185,129,0.14);color:var(--success);"><i class="fa-solid fa-check-double"></i></div>
+            </div>
+            <div class="glass-card kpi-card">
+                <div>
+                    <div class="kpi-label">Learning Streak</div>
+                    <div id="progStreak" class="kpi-value">0 days</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(245,158,11,0.16);color:var(--warning);"><i class="fa-solid fa-fire"></i></div>
+            </div>
+        </section>
+
+        <section class="grid-2">
+            <div class="glass-card panel">
+                <div class="panel-header"><h3>Daily Study Hours (14 Days)</h3></div>
+                <div style="height:260px;"><canvas id="dailyHoursChart"></canvas></div>
+            </div>
+            <div class="glass-card panel">
+                <div class="panel-header"><h3>Weekly &amp; Monthly Progress</h3></div>
+                <div style="height:260px;"><canvas id="weeklyMonthlyChart"></canvas></div>
+            </div>
+            <div class="glass-card panel">
+                <div class="panel-header"><h3>Subject-Wise Performance</h3></div>
+                <div style="height:260px;"><canvas id="subjectPerfChart"></canvas></div>
+            </div>
+            <div class="glass-card panel">
+                <div class="panel-header"><h3>Quiz Scores Trend</h3></div>
+                <div style="height:260px;"><canvas id="quizScoresChart"></canvas></div>
+            </div>
+        </section>
+
+        <section class="glass-card panel">
+            <div class="panel-header" style="flex-wrap:wrap;">
+                <h3><i class="fa-solid fa-list-check"></i> Topic Mastery Tracker</h3>
+                <form id="addTopicForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <select id="topicSubject" class="form-control" style="width:auto;padding:8px 12px;"></select>
+                    <input id="topicNameInput" type="text" class="form-control" style="width:220px;padding:8px 12px;" placeholder="Add topic..." required>
+                    <select id="topicStatusInput" class="form-control" style="width:auto;padding:8px 12px;">
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="not_started">Not Started</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Track Topic</button>
+                </form>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Topic</th>
+                            <th>Subject</th>
+                            <th>Hours</th>
+                            <th>Mastery</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topicsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        const charts = {};
+
+        function mountChart(id, config) {
+            const ctx = document.getElementById(id);
+            if (!ctx) return;
+            if (charts[id]) charts[id].destroy();
+            charts[id] = new Chart(ctx, config);
+        }
+
+        async function loadAnalytics() {
+            try {
+                const data = await SmartStudy.api('/api/progress/analytics');
+                const s = data.summary;
+                document.getElementById('progWeeklyHours').textContent = `${s.weekly_hours} hrs`;
+                document.getElementById('progMonthlyHours').textContent = `${s.monthly_hours} hrs`;
+                document.getElementById('progTopics').textContent = `${s.completed_topics}/${s.total_topics}`;
+                document.getElementById('progStreak').textContent = `${s.learning_streak} days`;
+
+                mountChart('dailyHoursChart', {
+                    type: 'bar',
+                    data: {
+                        labels: data.daily_hours.map((d) => d.label),
+                        datasets: [{ label: 'Hours', data: data.daily_hours.map((d) => d.hours), backgroundColor: '#4f46e5', borderRadius: 8 }],
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+                });
+
+                const wmLabels = (data.weekly_progress.length ? data.weekly_progress : data.monthly_progress).map((x) => x.label);
+                const wmData = (data.weekly_progress.length ? data.weekly_progress : data.monthly_progress).map((x) => x.hours);
+                mountChart('weeklyMonthlyChart', {
+                    type: 'line',
+                    data: {
+                        labels: wmLabels.length ? wmLabels : ['No Data'],
+                        datasets: [{
+                            label: 'Study Hours',
+                            data: wmData.length ? wmData : [0],
+                            borderColor: '#7c3aed',
+                            backgroundColor: 'rgba(124, 58, 237, 0.18)',
+                            fill: true,
+                            tension: 0.35,
+                        }],
+                    },
+                    options: { responsive: true, maintainAspectRatio: false },
+                });
+
+                mountChart('subjectPerfChart', {
+                    type: 'bar',
+                    data: {
+                        labels: data.subject_performance.map((x) => x.name),
+                        datasets: [
+                            { label: 'Study Hours', data: data.subject_performance.map((x) => x.study_hours), backgroundColor: '#2563eb', borderRadius: 6 },
+                            { label: 'Avg Quiz %', data: data.subject_performance.map((x) => x.avg_quiz_score), backgroundColor: '#10b981', borderRadius: 6 },
+                        ],
+                    },
+                    options: { responsive: true, maintainAspectRatio: false },
+                });
+
+                mountChart('quizScoresChart', {
+                    type: 'line',
+                    data: {
+                        labels: data.quiz_history.length ? data.quiz_history.map((q) => q.label) : ['No Quizzes Yet'],
+                        datasets: [{
+                            label: 'Score (%)',
+                            data: data.quiz_history.length ? data.quiz_history.map((q) => q.percentage) : [0],
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'rgba(14, 165, 233, 0.16)',
+                            fill: true,
+                            tension: 0.3,
+                        }],
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } },
+                });
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function loadTopics() {
+            const tbody = document.getElementById('topicsTableBody');
+            try {
+                const { topics } = await SmartStudy.api('/api/progress/topics');
+                if (!topics.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);">No tracked topics yet. Add one above or complete study sessions/quizzes.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = topics.map((t) => `
+                    <tr>
+                        <td><strong>${SmartStudy.escapeHtml(t.topic_name)}</strong></td>
+                        <td>${SmartStudy.escapeHtml(t.subject_name)}</td>
+                        <td>${t.study_hours}h</td>
+                        <td>${Math.round(t.mastery_score)}%</td>
+                        <td>
+                            <select class="form-control" style="padding:5px 8px;width:auto;" onchange="updateTopicStatus(${t.id}, this.value)">
+                                <option value="not_started" ${t.status === 'not_started' ? 'selected' : ''}>Not Started</option>
+                                <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                                <option value="completed" ${t.status === 'completed' ? 'selected' : ''}>Completed</option>
+                            </select>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteTopic(${t.id})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`).join('');
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function updateTopicStatus(id, status) {
+            try {
+                await SmartStudy.api(`/api/progress/topics/${id}`, {
+                    method: 'PUT',
+                    body: { status, mastery_score: status === 'completed' ? 100 : status === 'in_progress' ? 50 : 0 },
+                });
+                SmartStudy.toast('Topic updated.', 'success');
+                loadTopics();
+                loadAnalytics();
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function deleteTopic(id) {
+            await SmartStudy.api(`/api/progress/topics/${id}`, { method: 'DELETE' });
+            loadTopics();
+            loadAnalytics();
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await SmartStudy.loadSubjectsInto(document.getElementById('topicSubject'));
+            loadAnalytics();
+            loadTopics();
+
+            document.getElementById('addTopicForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    await SmartStudy.api('/api/progress/topics', {
+                        method: 'POST',
+                        body: {
+                            subject_id: document.getElementById('topicSubject').value || null,
+                            topic_name: document.getElementById('topicNameInput').value,
+                            status: document.getElementById('topicStatusInput').value,
+                        },
+                    });
+                    e.target.reset();
+                    loadTopics();
+                    loadAnalytics();
+                    SmartStudy.toast('Topic tracked!', 'success');
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Flashcards — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="flashcards"
+         data-heading="AI Flashcard Studio"
+         data-subheading="Generate active-recall flashcards, flip cards to test memory, and track mastered decks">
+
+        <div class="grid-sidebar-work">
+            <div class="glass-card panel">
+                <h3 style="margin-bottom:14px;">Generate Flashcard Deck</h3>
+                <form id="flashcardGenForm">
+                    <div class="form-group">
+                        <label class="form-label" for="fcSubject">Subject</label>
+                        <select id="fcSubject" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="fcTopic">Topic</label>
+                        <input id="fcTopic" type="text" class="form-control" placeholder="e.g. OSI Model 7 Layers" required>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;">
+                        <div class="form-group">
+                            <label class="form-label" for="fcDeckName">Deck Name</label>
+                            <input id="fcDeckName" type="text" class="form-control" placeholder="Optional deck title">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="fcCount">Cards</label>
+                            <select id="fcCount" class="form-control">
+                                <option value="5">5 Cards</option>
+                                <option value="8" selected>8 Cards</option>
+                                <option value="12">12 Cards</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="fcGenBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Flashcards
+                    </button>
+                </form>
+
+                <hr style="border:none;border-top:1px solid var(--border-color);margin:20px 0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <h4>Saved Decks</h4>
+                    <button id="openAddCardBtn" type="button" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> Card</button>
+                </div>
+                <div id="fcDecksList" style="max-height:330px;overflow-y:auto;"></div>
+            </div>
+
+            <div class="glass-card panel">
+                <div class="panel-header" style="flex-wrap:wrap;">
+                    <div>
+                        <h3 id="fcActiveDeckTitle">Select a Deck</h3>
+                        <p id="fcProgressLabel" style="font-size:0.84rem;color:var(--text-muted);">0 / 0 Learned</p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <select id="fcFilterSelect" class="form-control" style="width:auto;padding:7px 12px;">
+                            <option value="all">All Cards</option>
+                            <option value="0">Needs Review</option>
+                            <option value="1">Learned</option>
+                        </select>
+                        <button id="fcShuffleBtn" type="button" class="btn btn-secondary btn-sm"><i class="fa-solid fa-shuffle"></i></button>
+                    </div>
+                </div>
+
+                <div class="progress-track" style="margin-bottom:16px;">
+                    <div id="fcProgressBar" class="progress-fill" style="width:0%;"></div>
+                </div>
+
+                <div id="fcEmptyStage" style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+                    <i class="fa-solid fa-layer-group" style="font-size:2.6rem;color:var(--brand-indigo);margin-bottom:12px;"></i>
+                    <h3>No Flashcards Selected</h3>
+                    <p style="margin-top:6px;">Generate a new AI flashcard deck or pick a saved deck on the left.</p>
+                </div>
+
+                <div id="fcActiveStage" style="display:none;">
+                    <div class="flashcard-stage">
+                        <div id="flashcardInner" class="flashcard-inner">
+                            <div class="flashcard-face flashcard-front">
+                                <span class="badge badge-primary" style="margin-bottom:16px;">QUESTION (Click card to flip)</span>
+                                <h3 id="fcQuestionText" style="font-size:1.3rem;line-height:1.45;"></h3>
+                            </div>
+                            <div class="flashcard-face flashcard-back">
+                                <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;margin-bottom:16px;">ANSWER</span>
+                                <p id="fcAnswerText" style="font-size:1.1rem;line-height:1.55;"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px;">
+                        <button id="fcPrevBtn" type="button" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Previous</button>
+                        <button id="fcFlipBtn" type="button" class="btn btn-secondary"><i class="fa-solid fa-rotate"></i> Flip Card</button>
+                        <button id="fcMarkLearnedBtn" type="button" class="btn btn-primary"><i class="fa-solid fa-check"></i> Mark as Learned</button>
+                        <button id="fcNextBtn" type="button" class="btn btn-secondary">Next <i class="fa-solid fa-arrow-right"></i></button>
+                        <button id="fcDeleteCardBtn" type="button" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <p id="fcCounterText" style="text-align:center;color:var(--text-muted);font-size:0.84rem;margin-top:12px;"></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="addCardModal" class="modal-backdrop">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3>Add Custom Flashcard</h3>
+                    <button id="closeAddCardBtn" type="button" class="btn btn-ghost btn-sm"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="manualCardForm">
+                    <div class="form-group">
+                        <label class="form-label" for="mcDeck">Deck Name</label>
+                        <input id="mcDeck" type="text" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="mcQuestion">Question</label>
+                        <textarea id="mcQuestion" class="form-control" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="mcAnswer">Answer</label>
+                        <textarea id="mcAnswer" class="form-control" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width:100%;">Save Flashcard</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        let fcDeck = '';
+        let fcCards = [];
+        let fcIndex = 0;
+
+        function renderDecksList(decks) {
+            const list = document.getElementById('fcDecksList');
+            if (!decks.length) {
+                list.innerHTML = '<p style="color:var(--text-muted);font-size:0.84rem;">No flashcard decks yet.</p>';
+                return;
+            }
+            list.innerHTML = decks.map((d) => {
+                const encoded = encodeURIComponent(d.deck_name);
+                return `
+                <div style="padding:11px;border-radius:12px;border:1px solid ${d.deck_name === fcDeck ? 'var(--brand-indigo)' : 'var(--border-color)'};margin-bottom:8px;background:var(--bg-secondary);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div style="cursor:pointer;flex:1;" onclick="selectDeck(decodeURIComponent('${encoded}'))">
+                            <div style="font-weight:700;font-size:0.88rem;">${SmartStudy.escapeHtml(d.deck_name)}</div>
+                            <div style="font-size:0.76rem;color:var(--text-muted);">${d.learned_cards}/${d.total_cards} learned</div>
+                        </div>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteDeck(decodeURIComponent('${encoded}'))"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function loadDecks() {
+            try {
+                const { decks } = await SmartStudy.api('/api/flashcards/decks');
+                renderDecksList(decks);
+                if (!fcDeck && decks.length) {
+                    selectDeck(decks[0].deck_name);
+                }
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function selectDeck(deckName) {
+            fcDeck = deckName;
+            fcIndex = 0;
+            const learnedFilter = document.getElementById('fcFilterSelect').value;
+            let url = `/api/flashcards?deck_name=${encodeURIComponent(deckName)}`;
+            if (learnedFilter === '0' || learnedFilter === '1') {
+                url += `&learned=${learnedFilter}`;
+            }
+            try {
+                const { flashcards } = await SmartStudy.api(url);
+                fcCards = flashcards;
+                renderFlashcardStage();
+                loadDecksListHighlight();
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        async function loadDecksListHighlight() {
+            const { decks } = await SmartStudy.api('/api/flashcards/decks');
+            renderDecksList(decks);
+        }
+
+        function renderFlashcardStage() {
+            document.getElementById('fcActiveDeckTitle').textContent = fcDeck || 'Select a Deck';
+            const learnedCount = fcCards.filter((c) => c.is_learned).length;
+            const pct = fcCards.length ? Math.round((learnedCount / fcCards.length) * 100) : 0;
+            document.getElementById('fcProgressLabel').textContent = `${learnedCount} / ${fcCards.length} Learned (${pct}%)`;
+            document.getElementById('fcProgressBar').style.width = `${pct}%`;
+
+            if (!fcCards.length) {
+                document.getElementById('fcEmptyStage').style.display = 'block';
+                document.getElementById('fcActiveStage').style.display = 'none';
+                return;
+            }
+            document.getElementById('fcEmptyStage').style.display = 'none';
+            document.getElementById('fcActiveStage').style.display = 'block';
+
+            if (fcIndex >= fcCards.length) fcIndex = 0;
+            const card = fcCards[fcIndex];
+            document.getElementById('flashcardInner').classList.remove('flipped');
+            document.getElementById('fcQuestionText').textContent = card.question;
+            document.getElementById('fcAnswerText').textContent = card.answer;
+            document.getElementById('fcCounterText').textContent = `Card ${fcIndex + 1} of ${fcCards.length} • Reviews: ${card.review_count}`;
+
+            const learnBtn = document.getElementById('fcMarkLearnedBtn');
+            learnBtn.innerHTML = card.is_learned
+                ? '<i class="fa-solid fa-rotate-left"></i> Learned (Mark Unlearned)'
+                : '<i class="fa-solid fa-check"></i> Mark as Learned';
+        }
+
+        async function deleteDeck(deckName) {
+            try {
+                await SmartStudy.api(`/api/flashcards/deck?deck_name=${encodeURIComponent(deckName)}`, { method: 'DELETE' });
+                if (fcDeck === deckName) {
+                    fcDeck = '';
+                    fcCards = [];
+                    renderFlashcardStage();
+                }
+                SmartStudy.toast('Deck deleted.', 'info');
+                loadDecks();
+            } catch (err) {
+                SmartStudy.toast(err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await SmartStudy.loadSubjectsInto(document.getElementById('fcSubject'));
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('deck')) fcDeck = params.get('deck');
+            await loadDecks();
+            if (fcDeck) selectDeck(fcDeck);
+
+            document.getElementById('flashcardGenForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('fcGenBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner"></span> Generating...';
+                try {
+                    const subEl = document.getElementById('fcSubject');
+                    const topic = document.getElementById('fcTopic').value;
+                    const res = await SmartStudy.api('/api/flashcards/generate', {
+                        method: 'POST',
+                        body: {
+                            subject_id: subEl.value || null,
+                            subject_name: subEl.options[subEl.selectedIndex]?.text || 'General',
+                            topic,
+                            deck_name: document.getElementById('fcDeckName').value || topic,
+                            count: document.getElementById('fcCount').value,
+                        },
+                    });
+                    SmartStudy.toast(res.message, 'success');
+                    fcDeck = res.deck_name;
+                    await loadDecks();
+                    await selectDeck(fcDeck);
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Flashcards';
+                }
+            });
+
+            const flipCard = () => document.getElementById('flashcardInner').classList.toggle('flipped');
+            document.getElementById('flashcardInner').addEventListener('click', flipCard);
+            document.getElementById('fcFlipBtn').addEventListener('click', flipCard);
+
+            document.getElementById('fcPrevBtn').addEventListener('click', () => {
+                if (!fcCards.length) return;
+                fcIndex = (fcIndex - 1 + fcCards.length) % fcCards.length;
+                renderFlashcardStage();
+            });
+            document.getElementById('fcNextBtn').addEventListener('click', () => {
+                if (!fcCards.length) return;
+                fcIndex = (fcIndex + 1) % fcCards.length;
+                renderFlashcardStage();
+            });
+            document.getElementById('fcShuffleBtn').addEventListener('click', () => {
+                fcCards.sort(() => Math.random() - 0.5);
+                fcIndex = 0;
+                renderFlashcardStage();
+            });
+            document.getElementById('fcFilterSelect').addEventListener('change', () => {
+                if (fcDeck) selectDeck(fcDeck);
+            });
+
+            document.getElementById('fcMarkLearnedBtn').addEventListener('click', async () => {
+                if (!fcCards.length) return;
+                const card = fcCards[fcIndex];
+                const res = await SmartStudy.api(`/api/flashcards/${card.id}`, {
+                    method: 'PUT',
+                    body: { is_learned: !card.is_learned, reviewed: true },
+                });
+                card.is_learned = res.is_learned;
+                card.review_count = res.review_count;
+                renderFlashcardStage();
+                loadDecksListHighlight();
+            });
+
+            document.getElementById('fcDeleteCardBtn').addEventListener('click', async () => {
+                if (!fcCards.length) return;
+                const card = fcCards[fcIndex];
+                await SmartStudy.api(`/api/flashcards/${card.id}`, { method: 'DELETE' });
+                fcCards.splice(fcIndex, 1);
+                renderFlashcardStage();
+                loadDecksListHighlight();
+                SmartStudy.toast('Flashcard deleted.', 'info');
+            });
+
+            const modal = document.getElementById('addCardModal');
+            document.getElementById('openAddCardBtn').addEventListener('click', () => {
+                document.getElementById('mcDeck').value = fcDeck || 'Custom Deck';
+                modal.classList.add('active');
+            });
+            document.getElementById('closeAddCardBtn').addEventListener('click', () => modal.classList.remove('active'));
+            document.getElementById('manualCardForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const deckName = document.getElementById('mcDeck').value;
+                    await SmartStudy.api('/api/flashcards', {
+                        method: 'POST',
+                        body: {
+                            deck_name: deckName,
+                            question: document.getElementById('mcQuestion').value,
+                            answer: document.getElementById('mcAnswer').value,
+                        },
+                    });
+                    modal.classList.remove('active');
+                    e.target.reset();
+                    fcDeck = deckName;
+                    await loadDecks();
+                    await selectDeck(fcDeck);
+                    SmartStudy.toast('Flashcard added!', 'success');
+                } catch (err) {
+                    SmartStudy.toast(err.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

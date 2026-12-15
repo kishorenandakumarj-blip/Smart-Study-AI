@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Quiz Generator — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="quiz"
+         data-heading="AI Quiz Generator"
+         data-subheading="Generate adaptive MCQs with Gemini AI, test yourself, and review detailed explanations">
+
+        <div class="grid-sidebar-work">
+            <div class="glass-card panel">
+                <h3 style="margin-bottom:14px;">Create AI Quiz</h3>
+                <form id="quizGenerateForm">
+                    <div class="form-group">
+                        <label class="form-label" for="quizSubject">Subject</label>
+                        <select id="quizSubject" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="quizTopic">Topic</label>
+                        <input id="quizTopic" type="text" class="form-control" placeholder="e.g. Database Normalization" required>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="quizDifficulty">Difficulty</label>
+                            <select id="quizDifficulty" class="form-control">
+                                <option value="easy">Easy</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="quizCount">Questions</label>
+                            <select id="quizCount" class="form-control">
+                                <option value="3">3 Questions</option>
+                                <option value="5" selected>5 Questions</option>
+                                <option value="10">10 Questions</option>
+                                <option value="15">15 Questions</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="quizGenerateBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Quiz
+                    </button>
+                </form>
+
+                <hr style="border:none;border-top:1px solid var(--border-color);margin:20px 0;">
+                <h4 style="margin-bottom:10px;">Saved Quizzes</h4>
+                <div id="quizHistoryList" style="max-height:360px;overflow-y:auto;"></div>
+            </div>
+
+            <div class="glass-card panel">
+                <div id="quizEmptyState" style="text-align:center;padding:70px 20px;color:var(--text-muted);">
+                    <i class="fa-solid fa-circle-question" style="font-size:2.6rem;color:var(--brand-indigo);margin-bottom:12px;"></i>
+                    <h3>Ready to Test Your Knowledge?</h3>
+                    <p style="margin-top:6px;">Configure your quiz on the left or launch any saved quiz from your history.</p>
+                </div>
+
+                <div id="quizPlayerPanel" style="display:none;">
+                    <div class="panel-header" style="flex-wrap:wrap;">
+                        <div>
+                            <h3 id="activeQuizTitle">Quiz</h3>
+                            <p id="activeQuizMeta" style="font-size:0.84rem;color:var(--text-muted);"></p>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span class="badge badge-primary"><i class="fa-regular fa-clock"></i> <span id="quizTimer">00:00</span></span>
+                            <span id="quizProgressText" style="font-weight:700;font-size:0.86rem;"></span>
+                        </div>
+                    </div>
+
+                    <div class="progress-track" style="margin-bottom:22px;">
+                        <div id="quizProgressBar" class="progress-fill" style="width:0%;"></div>
+                    </div>
+
+                    <h4 id="questionText" style="font-size:1.12rem;margin-bottom:18px;"></h4>
+                    <div id="questionOptions"></div>
+
+                    <div style="display:flex;justify-content:space-between;margin-top:22px;">
+                        <button id="prevQuestionBtn" type="button" class="btn btn-secondary">
+                            <i class="fa-solid fa-arrow-left"></i> Previous
+                        </button>
+                        <div style="display:flex;gap:10px;">
+                            <button id="nextQuestionBtn" type="button" class="btn btn-primary">
+                                Next <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            <button id="submitQuizBtn" type="button" class="btn btn-primary" style="display:none;">
+                                <i class="fa-solid fa-check"></i> Submit Quiz
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="quizResultPanel" style="display:none;">
+                    <div class="panel-header">
+                        <div><h3>Quiz Results &amp; Explanations</h3></div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span id="resultScoreBadge" class="badge badge-success" style="font-size:0.95rem;padding:8px 14px;"></span>
+                            <button id="retakeQuizBtn" type="button" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-rotate-right"></i> Retake
+                            </button>
+                        </div>
+                    </div>
+                    <div id="quizReviewList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Smart Study AI</title>
+    <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <div id="pageContent" style="display:none;"
+         data-active-page="dashboard"
+         data-heading="Welcome back!"
+         data-subheading="Track your study streak, progress, and personalized Gemini AI insights">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <a href="/chatbot" class="btn btn-secondary btn-sm"><i class="fa-solid fa-robot"></i> Ask AI Tutor</a>
+                <a href="/notes" class="btn btn-secondary btn-sm"><i class="fa-solid fa-note-sticky"></i> Generate Notes</a>
+                <a href="/quiz" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle-question"></i> Take AI Quiz</a>
+                <a href="/pdf-analyzer" class="btn btn-secondary btn-sm"><i class="fa-solid fa-file-pdf"></i> Analyze PDF</a>
+            </div>
+            <button id="openSessionModalBtn" class="btn btn-primary btn-sm" type="button">
+                <i class="fa-solid fa-plus"></i> Log Study Session
+            </button>
+        </div>
+
+        <section class="kpi-grid">
+            <div class="glass-card kpi-card animate-up">
+                <div>
+                    <div class="kpi-label">Total Study Hours</div>
+                    <div id="kpiHours" class="kpi-value">0 hrs</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(37,99,235,0.14);color:var(--brand-blue);">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+            </div>
+            <div class="glass-card kpi-card animate-up">
+                <div>
+                    <div class="kpi-label">Completed Topics</div>
+                    <div id="kpiTopics" class="kpi-value">0/0</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(16,185,129,0.14);color:var(--success);">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+            <div class="glass-card kpi-card animate-up">
+                <div>
+                    <div class="kpi-label">Learning Streak</div>
+                    <div id="kpiStreak" class="kpi-value">0 days</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(245,158,11,0.16);color:var(--warning);">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+            </div>
+            <div class="glass-card kpi-card animate-up">
+                <div>
+                    <div class="kpi-label">Quiz Performance</div>
+                    <div id="kpiQuiz" class="kpi-value">0%</div>
+                </div>
+                <div class="kpi-icon" style="background:rgba(124,58,237,0.15);color:var(--brand-purple);">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-2-1">
+            <div class="glass-card panel">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-chart-column"></i> Weekly Study Hours</h3>
+                    <a href="/progress" class="btn btn-ghost btn-sm">Full Analytics</a>
+                </div>
+                <div style="height:260px;"><canvas id="weeklyStudyChart"></canvas></div>
+            </div>
+
+            <div class="glass-card panel">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Recommendations</h3>
+                    <button id="refreshRecsBtn" type="button" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Get AI Recommendations
+                    </button>
+                </div>
+                <div id="aiRecommendationsList">
+                    <p style="color:var(--text-muted);font-size:0.9rem;">
+                        Click <strong>Get AI Recommendations</strong> to let Gemini analyze your study hours, exam dates, and quiz scores for personalized next steps.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-2">
+            <div class="glass-card panel">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-book-open"></i> Study Progress by Subject</h3>
+                    <a href="/study-planner" class="btn btn-ghost btn-sm">Manage Subjects</a>
+                </div>
+                <div id="subjectProgressList"></div>
+            </div>
+
+            <div class="glass-card panel">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-bolt"></i> Recent Activities</h3>
+                    <a href="/library" class="btn btn-ghost btn-sm">Resource Library</a>
+                </div>
+                <div id="recentActivitiesList"></div>
+            </div>
+        </section>
+
+        <div id="logSessionModal" class="modal-backdrop">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3><i class="fa-solid fa-stopwatch"></i> Log Study Session</h3>
+                    <button id="closeSessionModalBtn" type="button" class="btn btn-ghost btn-sm"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="logSessionForm">
+                    <div class="form-group">
+                        <label class="form-label" for="sessionSubject">Subject</label>
+                        <select id="sessionSubject" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sessionTopic">Topic Studied</label>
+                        <input id="sessionTopic" type="text" class="form-control" placeholder="e.g. Binary Search Trees" required>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="sessionMinutes">Duration (Minutes)</label>
+                            <input id="sessionMinutes" type="number" min="1" max="1440" value="45" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="sessionType">Session Type</label>
+                            <select id="sessionType" class="form-control">
+                                <option value="reading">Reading</option>
+                                <option value="practice">Practice</option>
+                                <option value="revision">Revision</option>
+                                <option value="video">Lecture / Video</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sessionDate">Date</label>
+                        <input id="sessionDate" type="date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sessionNotes">Session Notes (Optional)</label>
+                        <textarea id="sessionNotes" class="form-control" style="min-height:70px;" placeholder="Key takeaways..."></textarea>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:0.88rem;cursor:pointer;">
+                        <input id="sessionMarkCompleted" type="checkbox"> Mark this topic as completed
+                    </label>
+                    <button type="submit" class="btn btn-primary" style="width:100%;">Save Study Session</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
