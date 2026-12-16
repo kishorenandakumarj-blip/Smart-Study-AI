@@ -52,7 +52,7 @@ def _call_interaction(model_name: str, prompt: str, system_instruction: str, jso
         "input": prompt,
         "generation_config": {
             "temperature": 0.4 if json_mode else 0.65,
-            "thinking_level": "minimal" if json_mode else "low",
+            "thinking_level": "low",
         },
         "timeout": 75.0,
     }
