@@ -1,7 +1,15 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
-  command = "node frontend/scripts/build-env.js"
+  command = "npm run build:frontend"
   publish = "frontend"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["unpdf"]
+
+# Clean page routes
 [[redirects]]
   from = "/login"
   to = "/login.html"
@@ -60,4 +68,100 @@
 [[redirects]]
   from = "/library"
   to = "/library.html"
+  status = 200
+
+# API compatibility rewrites to Netlify Functions
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/api/auth/*"
+  to = "/.netlify/functions/auth/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/subjects/*"
+  to = "/.netlify/functions/subjects/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/subjects"
+  to = "/.netlify/functions/subjects"
+  status = 200
+
+[[redirects]]
+  from = "/api/dashboard/*"
+  to = "/.netlify/functions/dashboard/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/sessions"
+  to = "/.netlify/functions/sessions"
+  status = 200
+
+[[redirects]]
+  from = "/api/notifications/*"
+  to = "/.netlify/functions/notifications/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/notifications"
+  to = "/.netlify/functions/notifications"
+  status = 200
+
+[[redirects]]
+  from = "/api/chat/*"
+  to = "/.netlify/functions/chat/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/notes/*"
+  to = "/.netlify/functions/notes/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/notes"
+  to = "/.netlify/functions/notes"
+  status = 200
+
+[[redirects]]
+  from = "/api/pdf/*"
+  to = "/.netlify/functions/pdf/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/quizzes/*"
+  to = "/.netlify/functions/quizzes/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/quizzes"
+  to = "/.netlify/functions/quizzes"
+  status = 200
+
+[[redirects]]
+  from = "/api/flashcards/*"
+  to = "/.netlify/functions/flashcards/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/flashcards"
+  to = "/.netlify/functions/flashcards"
+  status = 200
+
+[[redirects]]
+  from = "/api/planner/*"
+  to = "/.netlify/functions/planner/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/progress/*"
+  to = "/.netlify/functions/progress/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/library"
+  to = "/.netlify/functions/library"
   status = 200

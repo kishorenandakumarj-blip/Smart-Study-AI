@@ -16,28 +16,21 @@ const configuredApiBase = (
     ''
 ).replace(/\/+$/, '');
 
-const isLocalHost =
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1';
-
-const API_BASE =
-    configuredApiBase ||
-    (isLocalHost && window.location.port !== '5000'
-        ? `http://${window.location.hostname}:5000`
-        : '');
-
 window.SmartStudy = {
-    API_BASE,
+    API_BASE: configuredApiBase,
 
     apiUrl(path) {
         if (/^https?:\/\//i.test(path)) return path;
-        return `${this.API_BASE}${path}`;
+        const normalized = path.startsWith('/api/')
+            ? `/.netlify/functions/${path.slice(5)}`
+            : path;
+        return `${this.API_BASE}${normalized}`;
     },
 
     async api(url, options = {}) {
         const config = {
             headers: { ...(options.headers || {}) },
-            credentials: 'include',
+            credentials: 'same-origin',
             ...options,
         };
         if (config.body && !(config.body instanceof FormData) && !config.headers['Content-Type']) {

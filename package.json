@@ -1,0 +1,22 @@
+{
+  "name": "smart-study-ai",
+  "version": "1.0.0",
+  "description": "Smart Study AI - Full-Stack Educational SaaS on Netlify (HTML/CSS/JS + Netlify Functions + MySQL + Google Gemini)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:frontend": "node frontend/scripts/build-env.js",
+    "dev": "netlify dev",
+    "deploy": "netlify deploy --prod"
+  },
+  "dependencies": {
+    "@google/genai": "^3.11.1",
+    "@netlify/functions": "^3.1.0",
+    "mysql2": "^3.14.0",
+    "pdf-lib": "^1.17.1",
+    "unpdf": "^0.12.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

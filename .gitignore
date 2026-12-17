@@ -1,9 +1,17 @@
+# Dependencies & environment
+node_modules/
+.env
+*.env.local
+backend/.env
+
 # Netlify local state
 .netlify
 frontend/.netlify
 
-# Local virtual environments & OS files
+# Python virtual environments & OS files
 .venv/
 venv/
+backend/venv/
+__pycache__/
 .DS_Store
 Thumbs.db
