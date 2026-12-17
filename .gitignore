@@ -1,0 +1,9 @@
+# Netlify local state
+.netlify
+frontend/.netlify
+
+# Local virtual environments & OS files
+.venv/
+venv/
+.DS_Store
+Thumbs.db

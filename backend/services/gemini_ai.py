@@ -9,6 +9,9 @@ from google.genai import types
 from config import Config
 
 logger = logging.getLogger(__name__)
+_MODEL_COOLDOWN_UNTIL = {}
+_CACHED_CLIENT = None
+_CACHED_API_KEY = None
 
 
 class GeminiServiceError(Exception):
@@ -22,17 +25,21 @@ def is_gemini_configured() -> bool:
 
 
 def _get_client():
-    """Create a Google GenAI client using the configured API key."""
+    """Return a reusable Google GenAI client using the configured API key."""
+    global _CACHED_CLIENT, _CACHED_API_KEY
     if not is_gemini_configured():
         raise GeminiServiceError(
             "GEMINI_API_KEY is not configured. Add your Google Gemini API key to the .env file."
         )
-    return genai.Client(
-        api_key=Config.GEMINI_API_KEY,
-        http_options=types.HttpOptions(
-            retry_options=types.HttpRetryOptions(attempts=1)
-        ),
-    )
+    if _CACHED_CLIENT is None or _CACHED_API_KEY != Config.GEMINI_API_KEY:
+        _CACHED_CLIENT = genai.Client(
+            api_key=Config.GEMINI_API_KEY,
+            http_options=types.HttpOptions(
+                retry_options=types.HttpRetryOptions(attempts=1)
+            ),
+        )
+        _CACHED_API_KEY = Config.GEMINI_API_KEY
+    return _CACHED_CLIENT
 
 
 def _is_transient_capacity_error(exc: Exception) -> bool:
@@ -44,17 +51,25 @@ def _is_transient_capacity_error(exc: Exception) -> bool:
     )
 
 
-def _call_interaction(model_name: str, prompt: str, system_instruction: str, json_mode: bool) -> str:
+def _call_interaction(
+    model_name: str,
+    prompt: str,
+    system_instruction: str,
+    json_mode: bool,
+    timeout_seconds: float = 25.0,
+) -> str:
     """Execute a single Gemini Interactions API call and return output text."""
     client = _get_client()
+    thinking = "minimal" if ("lite" in model_name and json_mode) else "low"
     create_kwargs = {
         "model": model_name,
         "input": prompt,
         "generation_config": {
             "temperature": 0.4 if json_mode else 0.65,
-            "thinking_level": "low",
+            "thinking_level": thinking,
+            "max_output_tokens": 2048 if json_mode else 1536,
         },
-        "timeout": 75.0,
+        "timeout": timeout_seconds,
     }
     if system_instruction:
         create_kwargs["system_instruction"] = system_instruction
@@ -70,56 +85,76 @@ def _call_interaction(model_name: str, prompt: str, system_instruction: str, jso
 
 
 def _generate_text(prompt: str, system_instruction: str = None, json_mode: bool = False) -> str:
-    """Call Gemini Interactions API using configured model with clean fallback on 429/503."""
+    """Call Gemini Interactions API using configured model with fast fallback & cooldown."""
     final_system = (system_instruction or "").strip()
     if json_mode:
         json_rule = "Respond ONLY with valid raw JSON matching the requested schema. Do not include markdown fences or extra commentary."
         final_system = f"{final_system} {json_rule}".strip()
 
-    candidates = [Config.GEMINI_MODEL]
-    for fb in (getattr(Config, "GEMINI_FALLBACK_MODEL", "").strip(), "gemini-3.5-flash", "gemini-3.6-flash"):
-        if fb and fb not in candidates:
-            candidates.append(fb)
+    all_candidates = [Config.GEMINI_MODEL]
+    for fb in (getattr(Config, "GEMINI_FALLBACK_MODEL", "").strip(), "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"):
+        if fb and fb not in all_candidates:
+            all_candidates.append(fb)
+
+    now = time.time()
+    candidates = [m for m in all_candidates if _MODEL_COOLDOWN_UNTIL.get(m, 0) <= now]
+    if not candidates:
+        candidates = all_candidates
 
     last_exc = None
     for idx, model_name in enumerate(candidates):
-        for attempt in range(2):
-            try:
-                return _call_interaction(model_name, prompt, final_system, json_mode)
-            except GeminiServiceError:
-                raise
-            except Exception as exc:
-                last_exc = exc
-                msg = str(exc)
-                if "503" in msg or "service_unavailable" in msg or "high demand" in msg:
-                    if attempt == 0:
-                        time.sleep(1.2)
-                        continue
-                if _is_transient_capacity_error(exc) and idx < len(candidates) - 1:
+        has_fallback = idx < len(candidates) - 1
+        timeout_sec = 10.0 if (has_fallback and model_name == Config.GEMINI_MODEL) else 25.0
+        try:
+            return _call_interaction(
+                model_name,
+                prompt,
+                final_system,
+                json_mode,
+                timeout_seconds=timeout_sec,
+            )
+        except GeminiServiceError:
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if _is_transient_capacity_error(exc):
+                cooldown = 300.0 if ("429" in str(exc) or "timed out" in str(exc).lower()) else 90.0
+                _MODEL_COOLDOWN_UNTIL[model_name] = time.time() + cooldown
+                if has_fallback:
                     logger.warning(
-                        "Model %s unavailable (%s); trying next model.",
+                        "Model %s unavailable (%s); cooling down %.0fs and trying next model.",
                         model_name,
                         type(exc).__name__,
+                        cooldown,
                     )
-                    break
-                raise GeminiServiceError(f"Gemini API request failed: {exc}") from exc
+                    continue
+            raise GeminiServiceError(f"Gemini API request failed: {exc}") from exc
 
     raise GeminiServiceError(f"Gemini API request failed: {last_exc}") from last_exc
 
 
 def _parse_json_response(raw_text: str):
-    """Parse JSON safely even if wrapped in markdown fences or prose."""
-    cleaned = raw_text.strip()
-    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
-    if fence_match:
-        cleaned = fence_match.group(1).strip()
-    try:
-        return json.loads(cleaned)
-    except json.JSONDecodeError:
-        obj_match = re.search(r"\{[\s\S]*\}", cleaned)
-        if obj_match:
-            return json.loads(obj_match.group(0))
-        raise GeminiServiceError("Gemini returned malformed JSON. Please try again.")
+    """Parse JSON safely without truncating inner markdown code fences."""
+    cleaned = (raw_text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*\r?\n?", "", cleaned)
+        cleaned = re.sub(r"\r?\n?```\s*$", "", cleaned).strip()
+
+    for candidate in (cleaned,):
+        try:
+            return json.loads(candidate, strict=False)
+        except json.JSONDecodeError:
+            pass
+
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end > start:
+        try:
+            return json.loads(cleaned[start : end + 1], strict=False)
+        except json.JSONDecodeError:
+            pass
+
+    raise GeminiServiceError("Gemini returned malformed JSON. Please try again.")
 
 
 def chat_tutor(history: list, user_message: str, subject: str = "General", mode: str = "explain") -> str:
@@ -178,9 +213,15 @@ Return ONLY valid JSON with this exact schema:
         json_mode=True,
     )
     data = _parse_json_response(raw)
+    raw_content = data.get("content") or data.get("notes") or data.get("body") or ""
+    if isinstance(raw_content, list):
+        raw_content = "\n".join(f"- {item}" for item in raw_content)
+    content = str(raw_content).strip()
+    if not content:
+        raise GeminiServiceError("Generated notes were empty. Please try again.")
     return {
         "title": str(data.get("title") or f"{topic} ({note_type.title()} Notes)"),
-        "content": str(data.get("content") or ""),
+        "content": content,
         "highlights": [str(h) for h in (data.get("highlights") or [])][:10],
     }
 
