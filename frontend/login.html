@@ -115,14 +115,18 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner"></span> Signing in...';
             try {
+                const remember = document.getElementById('rememberMe').checked;
                 const res = await SmartStudy.api('/api/auth/login', {
                     method: 'POST',
                     body: {
                         email: document.getElementById('loginEmail').value,
                         password: document.getElementById('loginPassword').value,
-                        remember: document.getElementById('rememberMe').checked,
+                        remember,
                     },
                 });
+                if (res.token) {
+                    SmartStudy.setSessionToken(res.token, remember);
+                }
                 SmartStudy.toast(res.message, 'success');
                 window.location.href = '/dashboard';
             } catch (err) {

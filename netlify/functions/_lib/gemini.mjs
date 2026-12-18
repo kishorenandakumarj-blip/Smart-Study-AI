@@ -15,30 +15,71 @@ export class GeminiServiceError extends Error {
 const modelCooldownUntil = new Map();
 let cachedClient = null;
 let cachedApiKey = null;
+let cachedBaseUrl = null;
 
 export function isGeminiConfigured() {
-    const key = getEnv('GEMINI_API_KEY');
-    return Boolean(key && key !== 'your_gemini_api_key_here');
+    return Boolean(resolveGeminiConfig().apiKey);
+}
+
+function resolveGeminiConfig() {
+    const rawGoogleKey = getEnv('GOOGLE_API_KEY');
+    const rawGeminiKey = getEnv('GEMINI_API_KEY');
+    const googleKey = rawGoogleKey && rawGoogleKey !== 'your_gemini_api_key_here' ? rawGoogleKey : '';
+    const geminiKey = rawGeminiKey && rawGeminiKey !== 'your_gemini_api_key_here' ? rawGeminiKey : '';
+    const keySource = googleKey ? 'GOOGLE_API_KEY' : geminiKey ? 'GEMINI_API_KEY' : 'none';
+    const apiKey = googleKey || geminiKey || '';
+    const baseUrl = getEnv('GOOGLE_GEMINI_BASE_URL') || '';
+    return {
+        apiKey,
+        baseUrl,
+        usingGateway: Boolean(baseUrl),
+        keySource,
+    };
+}
+
+function getHttpStatus(err) {
+    const direct = Number(err?.status ?? err?.statusCode ?? err?.code);
+    if (Number.isInteger(direct) && direct >= 400 && direct < 600) return direct;
+    const match = String(err?.message || '').match(/\b(400|401|403|404|405|429|500|501|502|503|504)\b/);
+    return match ? Number(match[1]) : null;
+}
+
+function sanitizeErrorMessage(raw) {
+    return String(raw || 'Unknown error')
+        .replace(/([?&]key=)[^&\s"']+/gi, '$1[REDACTED]')
+        .replace(/\b(AIza[0-9A-Za-z_-]{10,}|AQ\.[0-9A-Za-z_-]{10,})\b/g, '[REDACTED_KEY]');
 }
 
 function getClient() {
-    const key = getEnv('GEMINI_API_KEY');
-    if (!key || key === 'your_gemini_api_key_here') {
+    const { apiKey, baseUrl, usingGateway, keySource } = resolveGeminiConfig();
+    if (!apiKey) {
         throw new GeminiServiceError(
             'GEMINI_API_KEY is not configured. Add your Google Gemini API key in Netlify environment variables.'
         );
     }
-    if (!cachedClient || cachedApiKey !== key) {
-        cachedClient = new GoogleGenAI({ apiKey: key });
-        cachedApiKey = key;
+    if (!cachedClient || cachedApiKey !== apiKey || cachedBaseUrl !== baseUrl) {
+        cachedClient = new GoogleGenAI({
+            apiKey,
+            ...(baseUrl ? { httpOptions: { baseUrl } } : {}),
+        });
+        cachedApiKey = apiKey;
+        cachedBaseUrl = baseUrl;
     }
-    return cachedClient;
+    return { ai: cachedClient, usingGateway, keySource };
 }
 
 function isTransientCapacityError(err) {
+    const status = getHttpStatus(err);
+    if (status === 429 || status === 503) return true;
     const msg = String(err?.message || err || '');
     return ['429', '503', 'rate limit', 'Rate limit', 'service_unavailable', 'high demand', 'timed out', 'Timeout', 'abort']
         .some((code) => msg.includes(code));
+}
+
+function isFallbackEligibleError(err) {
+    if (isTransientCapacityError(err)) return true;
+    const status = getHttpStatus(err);
+    return status === 403 || status === 404;
 }
 
 async function withTimeout(promise, ms) {
@@ -55,35 +96,17 @@ async function withTimeout(promise, ms) {
     }
 }
 
-async function callGeminiModel(modelName, prompt, systemInstruction, jsonMode, timeoutMs) {
-    const ai = getClient();
-    const thinkingLevel = modelName.includes('lite') && jsonMode ? 'minimal' : 'low';
-    const maxOutputTokens = jsonMode ? 2048 : 1536;
-    const temperature = jsonMode ? 0.4 : 0.65;
+function logGeminiDiagnostic(level, info) {
+    const payload = JSON.stringify({
+        tag: 'gemini_diagnostic',
+        ...info,
+        message: info.message ? sanitizeErrorMessage(info.message) : undefined,
+    });
+    if (level === 'warn') console.warn(payload);
+    else console.error(payload);
+}
 
-    // Prefer Interactions API when available; fall back to generateContent if unsupported for a model/payload
-    if (ai.interactions && typeof ai.interactions.create === 'function') {
-        const params = {
-            model: modelName,
-            input: prompt,
-            generation_config: {
-                temperature,
-                thinking_level: thinkingLevel,
-                max_output_tokens: maxOutputTokens,
-            },
-        };
-        if (systemInstruction) params.system_instruction = systemInstruction;
-
-        const interaction = await withTimeout(ai.interactions.create(params), timeoutMs);
-        if (interaction?.status === 'failed' || (Array.isArray(interaction?.errors) && interaction.errors.length)) {
-            const details = (interaction.errors || []).map((e) => e?.message || String(e)).join('; ') || 'Interaction failed.';
-            throw new GeminiServiceError(`Gemini Interactions API error: ${details}`);
-        }
-        const text = String(interaction?.output_text || '').trim();
-        if (!text) throw new GeminiServiceError('Gemini returned an empty response. Please try again.');
-        return text;
-    }
-
+async function callGenerateContent(ai, modelName, prompt, systemInstruction, temperature, maxOutputTokens, timeoutMs) {
     const res = await withTimeout(
         ai.models.generateContent({
             model: modelName,
@@ -101,6 +124,75 @@ async function callGeminiModel(modelName, prompt, systemInstruction, jsonMode, t
     return text;
 }
 
+async function callGeminiModel(modelName, prompt, systemInstruction, jsonMode, timeoutMs) {
+    const { ai, usingGateway, keySource } = getClient();
+    const thinkingLevel = modelName.includes('lite') && jsonMode ? 'minimal' : 'low';
+    const maxOutputTokens = jsonMode ? 4096 : 2048;
+    const temperature = jsonMode ? 0.4 : 0.65;
+
+    // Netlify AI Gateway proxies models/*:generateContent only, not /v1beta/interactions (which returns 403).
+    // For direct Google API keys, try Interactions API first and fall back to generateContent if rejected/unsupported.
+    if (!usingGateway && ai.interactions && typeof ai.interactions.create === 'function') {
+        const params = {
+            model: modelName,
+            input: prompt,
+            generation_config: {
+                temperature,
+                thinking_level: thinkingLevel,
+                max_output_tokens: maxOutputTokens,
+            },
+        };
+        if (systemInstruction) params.system_instruction = systemInstruction;
+
+        try {
+            const interaction = await withTimeout(ai.interactions.create(params), timeoutMs);
+            if (interaction?.status === 'failed' || (Array.isArray(interaction?.errors) && interaction.errors.length)) {
+                const details = (interaction.errors || []).map((e) => e?.message || String(e)).join('; ') || 'Interaction failed.';
+                throw new GeminiServiceError(`Gemini Interactions API error: ${details}`);
+            }
+            const text = String(interaction?.output_text || '').trim();
+            if (!text) throw new GeminiServiceError('Gemini returned an empty response. Please try again.');
+            return text;
+        } catch (err) {
+            const status = getHttpStatus(err);
+            const msg = String(err?.message || err || '');
+            const shouldTryGenerateContent =
+                err instanceof GeminiServiceError
+                    ? msg.includes('Interactions API error')
+                    : status === 400 || status === 403 || status === 404 || status === 405 || status === 501 ||
+                      /unsupported|not found|not supported|permission|forbidden/i.test(msg);
+
+            logGeminiDiagnostic('warn', {
+                phase: 'interactions_api_failed',
+                model: modelName,
+                usingGateway,
+                keySource,
+                status,
+                fallbackToGenerateContent: shouldTryGenerateContent,
+                message: msg,
+            });
+
+            if (!shouldTryGenerateContent) {
+                throw err;
+            }
+        }
+    }
+
+    try {
+        return await callGenerateContent(ai, modelName, prompt, systemInstruction, temperature, maxOutputTokens, timeoutMs);
+    } catch (err) {
+        logGeminiDiagnostic('error', {
+            phase: 'generate_content_failed',
+            model: modelName,
+            usingGateway,
+            keySource,
+            status: getHttpStatus(err),
+            message: err?.message || String(err),
+        });
+        throw err;
+    }
+}
+
 async function generateText(prompt, systemInstruction = '', jsonMode = false) {
     let finalSystem = String(systemInstruction || '').trim();
     if (jsonMode) {
@@ -109,9 +201,20 @@ async function generateText(prompt, systemInstruction = '', jsonMode = false) {
         finalSystem = `${finalSystem} ${jsonRule}`.trim();
     }
 
+    const { usingGateway } = resolveGeminiConfig();
     const primary = getEnv('GEMINI_MODEL', 'gemini-3.8-flash');
     const fallback = getEnv('GEMINI_FALLBACK_MODEL', 'gemini-3.1-flash-lite');
-    const allCandidates = [...new Set([primary, fallback, 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'].filter(Boolean))];
+    const allCandidates = [
+        ...new Set(
+            [
+                primary,
+                fallback,
+                'gemini-3.1-flash-lite',
+                'gemini-3.5-flash-lite',
+                'gemini-3-flash-preview',
+            ].filter(Boolean)
+        ),
+    ];
 
     const now = Date.now();
     let candidates = allCandidates.filter((m) => (modelCooldownUntil.get(m) || 0) <= now);
@@ -121,23 +224,33 @@ async function generateText(prompt, systemInstruction = '', jsonMode = false) {
     for (let idx = 0; idx < candidates.length; idx++) {
         const modelName = candidates[idx];
         const hasFallback = idx < candidates.length - 1;
-        const timeoutMs = hasFallback && modelName === primary ? 10000 : 25000;
+        const timeoutMs = hasFallback ? (modelName === primary ? 10000 : 18000) : 28000;
         try {
             return await callGeminiModel(modelName, prompt, finalSystem, jsonMode, timeoutMs);
         } catch (err) {
             if (err instanceof GeminiServiceError) throw err;
             lastErr = err;
-            if (isTransientCapacityError(err)) {
-                const msg = String(err?.message || err || '');
-                const cooldownMs = msg.includes('429') || msg.toLowerCase().includes('timed out') ? 300000 : 90000;
-                modelCooldownUntil.set(modelName, Date.now() + cooldownMs);
+            if (isFallbackEligibleError(err)) {
+                if (isTransientCapacityError(err)) {
+                    const msg = String(err?.message || err || '');
+                    const cooldownMs = msg.includes('429') || msg.toLowerCase().includes('timed out') ? 300000 : 90000;
+                    modelCooldownUntil.set(modelName, Date.now() + cooldownMs);
+                }
                 if (hasFallback) continue;
             }
-            throw new GeminiServiceError(`Gemini API request failed: ${err?.message || err}`);
+            break;
         }
     }
 
-    throw new GeminiServiceError(`Gemini API request failed: ${lastErr?.message || lastErr}`);
+    const status = getHttpStatus(lastErr);
+    const sanitized = sanitizeErrorMessage(lastErr?.message || lastErr);
+    if (status === 403) {
+        const hint = usingGateway
+            ? 'Netlify AI Gateway returned 403. Ensure Netlify AI Gateway is active for this site or configure a valid Google AI Studio GEMINI_API_KEY in Netlify environment variables.'
+            : 'Google Gemini API returned 403. Verify in Google AI Studio / Google Cloud Console that the Generative Language API is enabled and the API key has no restrictive referrer/IP rules blocking Netlify Functions.';
+        throw new GeminiServiceError(`Gemini API request failed (403): ${sanitized}. ${hint}`);
+    }
+    throw new GeminiServiceError(`Gemini API request failed: ${sanitized}`);
 }
 
 function parseJsonResponse(rawText) {

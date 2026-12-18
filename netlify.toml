@@ -1,13 +1,14 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
 [build]
-  command = "npm run build:frontend"
+  command = "npm run build"
   publish = "frontend"
 
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
   external_node_modules = ["unpdf"]
+  included_files = ["netlify/certs/*.pem"]
 
 # Clean page routes
 [[redirects]]

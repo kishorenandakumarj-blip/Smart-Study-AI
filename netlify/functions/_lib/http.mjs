@@ -7,7 +7,9 @@ export function jsonResponse(data, status = 200, extraHeaders = {}) {
         status,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': 'no-store',
+            'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+            'Pragma': 'no-cache',
+            'Vary': 'Cookie, Authorization',
             ...extraHeaders,
         },
     });

@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
-import { executeQuery, queryOne, withTransaction } from './_lib/db.mjs';
+import { executeQuery, queryOne, sanitizeDbError, withTransaction } from './_lib/db.mjs';
 import {
     buildClearSessionCookieHeader,
     buildSessionCookieHeader,
+    createSessionToken,
     getCurrentUser,
     hashPassword,
     isValidEmail,
@@ -73,10 +74,17 @@ export default async (req) => {
                 return uid;
             });
 
+            const { token } = createSessionToken(userId, true);
             return jsonResponse(
-                { message: 'Registration successful.', redirect: '/dashboard' },
+                {
+                    message: 'Registration successful.',
+                    redirect: '/dashboard',
+                    token,
+                    remember: true,
+                    user: { id: userId, full_name: fullName, email, role: 'student' },
+                },
                 201,
-                { 'Set-Cookie': buildSessionCookieHeader(req, userId, true) }
+                { 'Set-Cookie': buildSessionCookieHeader(req, userId, true, token) }
             );
         }
 
@@ -102,10 +110,17 @@ export default async (req) => {
             }
 
             await executeQuery('UPDATE users SET last_login_at = NOW() WHERE id = ?', [user.id]);
+            const { token } = createSessionToken(user.id, remember);
             return jsonResponse(
-                { message: 'Login successful.', redirect: '/dashboard' },
+                {
+                    message: 'Login successful.',
+                    redirect: '/dashboard',
+                    token,
+                    remember,
+                    user: { id: user.id, full_name: user.full_name, email: user.email },
+                },
                 200,
-                { 'Set-Cookie': buildSessionCookieHeader(req, user.id, remember) }
+                { 'Set-Cookie': buildSessionCookieHeader(req, user.id, remember, token) }
             );
         }
 
@@ -262,6 +277,8 @@ export default async (req) => {
 
         return errorResponse('Auth endpoint not found.', 404);
     } catch (err) {
-        return errorResponse(`Server error: ${err.message}`, 500);
+        console.error('Auth function error:', err?.code || err?.name || 'AUTH_ERROR');
+        const msg = err?.code ? sanitizeDbError(err) : 'Authentication service error. Please try again.';
+        return errorResponse(msg, 500);
     }
 };

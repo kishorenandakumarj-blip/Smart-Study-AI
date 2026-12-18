@@ -126,6 +126,9 @@
                         password: pw,
                     },
                 });
+                if (res.token) {
+                    SmartStudy.setSessionToken(res.token, true);
+                }
                 SmartStudy.toast(res.message, 'success');
                 window.location.href = '/dashboard';
             } catch (err) {

@@ -18,6 +18,45 @@ const configuredApiBase = (
 
 window.SmartStudy = {
     API_BASE: configuredApiBase,
+    TOKEN_STORAGE_KEY: 'smart_study_session_token',
+    _redirectingToLogin: false,
+
+    getSessionToken() {
+        try {
+            return localStorage.getItem(this.TOKEN_STORAGE_KEY) || sessionStorage.getItem(this.TOKEN_STORAGE_KEY) || '';
+        } catch {
+            return '';
+        }
+    },
+
+    setSessionToken(token, remember = true) {
+        if (!token) return;
+        try {
+            if (remember) {
+                localStorage.setItem(this.TOKEN_STORAGE_KEY, token);
+                sessionStorage.removeItem(this.TOKEN_STORAGE_KEY);
+            } else {
+                sessionStorage.setItem(this.TOKEN_STORAGE_KEY, token);
+                localStorage.removeItem(this.TOKEN_STORAGE_KEY);
+            }
+        } catch {
+            // Storage may be unavailable in restricted contexts; HttpOnly cookie still applies.
+        }
+    },
+
+    clearSessionToken() {
+        try {
+            localStorage.removeItem(this.TOKEN_STORAGE_KEY);
+            sessionStorage.removeItem(this.TOKEN_STORAGE_KEY);
+        } catch {
+            // Ignore storage errors
+        }
+    },
+
+    getAuthHeaders() {
+        const token = this.getSessionToken();
+        return token ? { Authorization: `Bearer ${token}` } : {};
+    },
 
     apiUrl(path) {
         if (/^https?:\/\//i.test(path)) return path;
@@ -29,9 +68,12 @@ window.SmartStudy = {
 
     async api(url, options = {}) {
         const config = {
-            headers: { ...(options.headers || {}) },
-            credentials: 'same-origin',
+            credentials: this.API_BASE ? 'include' : 'same-origin',
             ...options,
+            headers: {
+                ...this.getAuthHeaders(),
+                ...(options.headers || {}),
+            },
         };
         if (config.body && !(config.body instanceof FormData) && !config.headers['Content-Type']) {
             config.headers['Content-Type'] = 'application/json';
@@ -47,10 +89,23 @@ window.SmartStudy = {
         }
         const data = contentType.includes('application/json') ? await res.json() : {};
         if (!res.ok) {
-            if (res.status === 401 && !window.location.pathname.includes('login') && !window.location.pathname.includes('register') && window.location.pathname !== '/' && !window.location.pathname.endsWith('index.html')) {
-                window.location.href = '/login';
+            const path = window.location.pathname || '/';
+            const isPublicRoute =
+                path === '/' ||
+                path.endsWith('index.html') ||
+                path.includes('login') ||
+                path.includes('register');
+            if (res.status === 401 && !isPublicRoute) {
+                this.clearSessionToken();
+                if (!this._redirectingToLogin) {
+                    this._redirectingToLogin = true;
+                    window.location.href = '/login';
+                }
             }
             throw new Error(data.error || `Request failed (${res.status})`);
+        }
+        if (data && typeof data.token === 'string' && data.token) {
+            this.setSessionToken(data.token, data.remember !== false);
         }
         return data;
     },
@@ -475,6 +530,7 @@ window.SmartStudy = {
                 try {
                     await this.api('/api/auth/logout', { method: 'POST' });
                 } finally {
+                    this.clearSessionToken();
                     window.location.href = '/login';
                 }
             });

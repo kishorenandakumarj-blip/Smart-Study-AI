@@ -264,7 +264,10 @@
     <script src="/static/js/env.js"></script>
     <script src="/static/js/main.js"></script>
     <script>
-        fetch(SmartStudy.apiUrl('/api/auth/profile'), { credentials: 'same-origin' })
+        fetch(SmartStudy.apiUrl('/api/auth/profile'), {
+            credentials: SmartStudy.API_BASE ? 'include' : 'same-origin',
+            headers: SmartStudy.getAuthHeaders(),
+        })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
                 if (data && data.user) {

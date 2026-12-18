@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import { getEnv } from './env.mjs';
 import { errorResponse } from './http.mjs';
-import { executeQuery, queryOne } from './db.mjs';
+import { executeQuery, queryOne, sanitizeDbError } from './db.mjs';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const SESSION_COOKIE_NAME = 'smart_study_session';
@@ -58,27 +58,33 @@ export function verifyPassword(password, storedHash) {
     const parts = storedHash.split('$');
     if (parts.length !== 3) return false;
     const [method, salt, expectedHex] = parts;
-    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (!salt || !expectedHex || !/^[0-9a-fA-F]+$/.test(expectedHex)) return false;
 
-    if (method.startsWith('scrypt:')) {
-        const [, nStr, rStr, pStr] = method.split(':');
-        const N = Number(nStr) || 32768;
-        const r = Number(rStr) || 8;
-        const p = Number(pStr) || 1;
-        const derived = crypto.scryptSync(password, salt, expectedBuf.length, {
-            N,
-            r,
-            p,
-            maxmem: 128 * 1024 * 1024,
-        });
-        return derived.length === expectedBuf.length && crypto.timingSafeEqual(derived, expectedBuf);
-    }
+    try {
+        const expectedBuf = Buffer.from(expectedHex, 'hex');
 
-    if (method.startsWith('pbkdf2:')) {
-        const [, digest = 'sha256', iterStr = '600000'] = method.split(':');
-        const iterations = Number(iterStr) || 600000;
-        const derived = crypto.pbkdf2Sync(password, salt, iterations, expectedBuf.length, digest);
-        return derived.length === expectedBuf.length && crypto.timingSafeEqual(derived, expectedBuf);
+        if (method.startsWith('scrypt:')) {
+            const [, nStr, rStr, pStr] = method.split(':');
+            const N = Number(nStr) || 32768;
+            const r = Number(rStr) || 8;
+            const p = Number(pStr) || 1;
+            const derived = crypto.scryptSync(password, salt, expectedBuf.length, {
+                N,
+                r,
+                p,
+                maxmem: 128 * 1024 * 1024,
+            });
+            return derived.length === expectedBuf.length && crypto.timingSafeEqual(derived, expectedBuf);
+        }
+
+        if (method.startsWith('pbkdf2:')) {
+            const [, digest = 'sha256', iterStr = '600000'] = method.split(':');
+            const iterations = Number(iterStr) || 600000;
+            const derived = crypto.pbkdf2Sync(password, salt, iterations, expectedBuf.length, digest);
+            return derived.length === expectedBuf.length && crypto.timingSafeEqual(derived, expectedBuf);
+        }
+    } catch {
+        return false;
     }
 
     return false;
@@ -115,16 +121,39 @@ function parseCookies(req) {
         if (idx > 0) {
             const key = pair.slice(0, idx).trim();
             const val = pair.slice(idx + 1).trim();
-            map[key] = decodeURIComponent(val);
+            if (!key) return;
+            try {
+                map[key] = decodeURIComponent(val);
+            } catch {
+                map[key] = val;
+            }
         }
     });
     return map;
 }
 
-export function buildSessionCookieHeader(req, userId, remember = true) {
+function extractBearerToken(req) {
+    const authHeader = req.headers.get('authorization') || '';
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    return match ? match[1].trim() : '';
+}
+
+function isSecureRequest(req) {
+    const url = new URL(req.url);
+    const forwardedProto = (req.headers.get('x-forwarded-proto') || '').toLowerCase();
+    return url.protocol === 'https:' || forwardedProto.includes('https');
+}
+
+export function createSessionToken(userId, remember = true) {
     const maxAgeSec = remember ? 7 * 24 * 60 * 60 : 24 * 60 * 60;
     const token = signPayload({ uid: userId, exp: Date.now() + maxAgeSec * 1000 });
-    const isHttps = new URL(req.url).protocol === 'https:';
+    return { token, maxAgeSec };
+}
+
+export function buildSessionCookieHeader(req, userId, remember = true, existingToken = null) {
+    const { token: generatedToken, maxAgeSec } = createSessionToken(userId, remember);
+    const token = existingToken || generatedToken;
+    const isHttps = isSecureRequest(req);
     const parts = [
         `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
         'Path=/',
@@ -137,7 +166,7 @@ export function buildSessionCookieHeader(req, userId, remember = true) {
 }
 
 export function buildClearSessionCookieHeader(req) {
-    const isHttps = new URL(req.url).protocol === 'https:';
+    const isHttps = isSecureRequest(req);
     const parts = [
         `${SESSION_COOKIE_NAME}=`,
         'Path=/',
@@ -151,7 +180,8 @@ export function buildClearSessionCookieHeader(req) {
 
 export async function getCurrentUser(req) {
     const cookies = parseCookies(req);
-    const payload = verifyToken(cookies[SESSION_COOKIE_NAME]);
+    const rawToken = cookies[SESSION_COOKIE_NAME] || extractBearerToken(req);
+    const payload = verifyToken(rawToken);
     if (!payload) return null;
     return queryOne(
         `SELECT u.id, u.full_name, u.email, u.role, u.created_at,
@@ -172,7 +202,8 @@ export async function requireAuth(req) {
         }
         return { user, userId: user.id };
     } catch (err) {
-        return { error: errorResponse(`Database authentication error: ${err.message}`, 503) };
+        console.error('Authentication check failed:', err?.code || err?.name || 'AUTH_DB_ERROR');
+        return { error: errorResponse(sanitizeDbError(err), 503) };
     }
 }
 

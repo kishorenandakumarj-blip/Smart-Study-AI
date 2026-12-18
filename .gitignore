@@ -1,8 +1,18 @@
 # Dependencies & environment
 node_modules/
 .env
+.env.*
+.env.netlify
 *.env.local
 backend/.env
+!.env.example
+!backend/.env.example
+
+# SSL certificates & private keys
+*.pem
+*.crt
+*.key
+netlify/certs/
 
 # Netlify local state
 .netlify
